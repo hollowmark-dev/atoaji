@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>あとあじ帳 UI 4案</title>
+<meta name="claude:search" content="外食の記録と採点アプリ「あとあじ帳」の画面デザイン4案を見比べるページ。壁の短冊、店先の1秒、伝票、番付表の4つのスマホ画面が並び、採点の操作を実際に触って試せる。app mockup, restaurant log, food rating UI options.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Klee+One:wght@400;600&family=Shippori+Mincho+B1:wght@600;800&family=Yusei+Magic&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#17130f);--ink:light-dark(#1d1712,#f6efe6);--sub:light-dark(#5e554c,#bfb4a7);--line:light-dark(#d9d2ca,#40372f);--red:light-dark(#c3201b,#ff7a6e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Gothic New","Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;overflow-x:clip}
+h1,h2,h3,p,ul,ol,dl,dd{margin:0;padding:0}ul,ol{list-style:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+:focus-visible{outline:3px solid #1f6feb;outline-offset:2px}
+.num{font-family:"Barlow Condensed","Zen Kaku Gothic New",sans-serif;font-variant-numeric:tabular-nums;font-weight:700}
+
+/* 上のまとめ */
+.top{max-width:1240px;margin:auto;padding:clamp(28px,5vw,64px) max(5vw,16px)}
+.top h1{font-size:clamp(34px,6vw,52px);line-height:1.1;font-weight:900}
+.top>p{max-width:40em;margin-top:12px}
+.dish{display:flex;justify-content:space-between;align-items:end;gap:16px;margin-top:32px;font-weight:700}
+.dish .num{font-size:64px;line-height:.9}
+.wt{display:flex;gap:3px;margin-top:12px;height:132px}
+.wt div{position:relative;background:light-dark(#f0e6da,#332a22);display:flex;flex-direction:column;justify-content:flex-end;padding:10px;overflow:hidden}
+.wt i{position:absolute;inset:auto 0 0 0;background:#ffd23f}
+.wt .k i{background:#e2372e}
+.wt b,.wt span{position:relative;line-height:1.25;color:#1d1712}
+.wt b{font-size:15px}.wt span{font-size:26px}
+.wt .k b,.wt .k span{color:#fff}
+:root[data-theme=dark] .wt .lo b{color:#f6efe6}
+.wd{display:grid;grid-template-columns:repeat(4,1fr);border-top:2px solid var(--ink);margin-top:20px}
+.wd li{padding:8px 6px 0 0;font-size:15px}.wd .num{font-size:26px;display:block;line-height:1.1}
+.jump{display:flex;flex-wrap:wrap;gap:8px;margin-top:32px}
+.jump a{color:var(--ink);text-decoration:none;border:2px solid var(--ink);padding:9px 14px;font-weight:700}
+.jump a:hover{background:var(--ink);color:var(--bg)}
+.note{font-size:14px;color:var(--sub);margin-top:16px}
+
+/* 各案の帯 */
+.opt{padding:clamp(32px,5vw,64px) 0}
+.opt header{max-width:1500px;margin:auto;padding:0 max(3vw,16px) 24px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:16px 48px;align-items:end}
+.opt h2{font-size:clamp(30px,4.5vw,46px);line-height:1.1;font-weight:900}
+.opt h2 small{display:inline-block;font-size:15px;vertical-align:middle;margin-left:10px;padding:4px 10px;background:#1d1712;color:#fff}
+.opt header p{margin-top:8px}
+.opt dl{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:4px 10px;font-size:15px}
+.opt dt{font-weight:700}
+.row{max-width:1500px;margin:auto;padding:4px max(3vw,16px) 12px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
+.cell h3{font-size:15px;margin-bottom:8px}
+@media(max-width:1180px){.row{grid-template-columns:repeat(2,minmax(0,390px));justify-content:center}}
+@media(max-width:700px){.opt header{grid-template-columns:1fr}.row{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:14px}.cell{flex:0 0 min(86vw,390px);scroll-snap-align:center}}
+#p1{background:#f6b83c;color:#1d1712}#p2{background:#21414f;color:#fff}#p3{background:#2c5a48;color:#fff}#p4{background:#e9e9e4;color:#111}
+#p2 h2 small,#p3 h2 small{background:#fff;color:#111}
+
+/* スマホの枠 */
+.ph{height:724px;display:flex;flex-direction:column;border-radius:30px;border:7px solid #15110e;overflow:hidden;position:relative;font-size:15px;line-height:1.45;color:#1d1712;background:#fff}
+.ph p,.ph small,.ph h4{word-break:auto-phrase}
+.sc{flex:1;overflow-y:auto;overscroll-behavior-y:auto;scrollbar-width:none}.sc::-webkit-scrollbar{display:none}
+.nav{display:grid;grid-template-columns:repeat(4,1fr);flex:none;border-top:1px solid #0002;background:inherit}
+.nav button{min-height:54px;font-weight:700;font-size:14px}
+.big{display:block;width:100%;min-height:50px;font-weight:700;font-size:16px}
+.v{font-weight:700;font-size:13px;white-space:nowrap}
+.v0{color:#14603a}.v1{color:#9a4b00}.v2{color:#a01a1a}
+.tags{display:flex;flex-wrap:wrap;gap:5px}
+.chips{display:flex;gap:6px}
+.chips button{min-height:44px;padding:0 12px;font-weight:700}
+
+/* 案1 短冊 */
+.t1{background:#fffdf8}
+.t1 .hd{padding:16px 16px 0}
+.t1 .hd b{font:400 25px/1.2 "Yusei Magic","Zen Kaku Gothic New",sans-serif;display:block}
+.t1 .wait{display:flex;justify-content:space-between;align-items:center;width:calc(100% - 32px);margin:14px 16px 0;padding:9px 12px;border:2px dashed #c3201b;color:#a81712;text-align:left;font-weight:700;min-height:52px}
+.t1 .wait small{display:block;font-size:13px;font-weight:500;color:#1d1712}
+.st{background:#ffde59;border:3px solid #c3201b;color:#1d1712;font-family:"Yusei Magic","Zen Kaku Gothic New",sans-serif;box-shadow:2px 3px 0 #0002}
+.st.big1{margin:14px 16px 0;padding:14px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px}
+.vt{writing-mode:vertical-rl;text-orientation:upright;line-height:1.15;white-space:nowrap}
+.st.big1 .vt{font-size:34px;max-height:240px;letter-spacing:.02em}
+.st.big1 .num{font-size:60px;line-height:.9;color:#b01712}
+.st.big1 p{font-size:17px;line-height:1.4}
+.t1 .tags span{background:#fff;border:1.5px solid #1d1712;padding:1px 7px;font:700 13px/1.5 "Zen Kaku Gothic New",sans-serif}
+.shelf{padding:16px 16px 0}
+.shelf h4{margin:0 0 8px;font-size:15px;border-bottom:3px solid currentColor;padding-bottom:3px}
+.shelf ul{display:flex;gap:10px;align-items:flex-start}
+.shelf .st{width:62px;padding:9px 0 7px;display:flex;flex-direction:column;align-items:center;gap:7px}
+.shelf .st .vt{font-size:19px;min-height:92px}
+.shelf .st .num{font-size:23px;line-height:1}
+.shelf .mut .st{background:#eee7d8;border-color:#8b8175}
+.shelf .say{font-size:14px;flex:1;align-self:center}
+.t1 .chips button{border:2px solid #1d1712;background:#fff}.t1 .chips .on{background:#c3201b;border-color:#c3201b;color:#fff}
+.t1 .big{background:#c3201b;color:#fff}
+.flash{background:#1d1712;color:#fff;padding:12px 16px}
+.flash .num{font-size:46px;line-height:1}
+.flash b{color:#ffde59}
+.rk1{padding:12px 16px;display:flex;flex-direction:row;gap:8px;overflow-x:auto;align-items:flex-start;scrollbar-width:none}
+.rk1 li{flex:none;width:72px;text-align:center}
+.rk1 .st{padding:9px 0;display:flex;flex-direction:column;align-items:center;gap:8px}
+.rk1 .st .vt{font-size:20px;height:226px}
+.rk1 li:first-child{width:96px}.rk1 li:first-child .vt{font-size:29px;height:262px}
+.rk1 .num{font-size:26px;line-height:1}
+.rk1 li:first-child .num{font-size:36px;color:#b01712}
+.rk1 small{display:block;font-size:13px;line-height:1.35;margin-top:7px}
+.pad{padding:14px 16px;display:grid;gap:8px}
+.pad .r{display:grid;gap:8px;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+.pad .r button{min-height:56px;border:2px solid #1d1712;font-weight:700;background:#fff;line-height:1.2}
+.pad .r.w button{background:#ffde59}
+.steps{display:flex;gap:4px;padding:12px 16px 0}
+.steps button{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;min-height:46px;font-size:13px;font-weight:700;border-bottom:5px solid #d8cfc2;line-height:1.2}
+.steps .on{border-color:#c3201b}
+.now{text-align:center;padding:14px 16px 4px}
+.now .num{font-size:96px;line-height:.95}
+.now p{font-weight:700}
+
+/* 案2 店先の1秒 */
+.t2{background:#fff}
+.t2 .field{color:#fff;padding:18px 18px 20px}
+.t2 .field h4{margin:14px 0 0;font-size:35px;line-height:1.25;font-weight:900;text-wrap:balance}
+.t2 .field .at{display:flex;justify-content:space-between;font-weight:700}
+.t2 .f0{background:#14603a}.t2 .f1{background:#a94a00}.t2 .f2{background:#961a1a}
+.t2 .field .big{background:#fff;color:#1d1712;margin-top:16px;text-align:left;padding:8px 14px;display:flex;justify-content:space-between;align-items:center}
+.t2 .field .big .num{font-size:30px}
+.sheet{padding:6px 18px}
+.sheet li,.sheet .li{display:flex;width:100%;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #d5dade;text-align:left;min-height:58px}
+.sheet small{display:block;font-size:13px;color:#4c565e}
+.sheet .num{font-size:28px;line-height:1}
+.dot{flex:none;width:14px;height:40px}.d0{background:#14603a}.d1{background:#c75b05}.d2{background:#961a1a}
+.key{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;padding:10px 14px 14px;background:#e7ecef}
+.key button{min-height:54px;background:#fff;font-size:26px;border-radius:8px}
+.key .on{background:#21414f;color:#fff}
+.key .wide{grid-column:span 4;background:#21414f;color:#fff;font-size:16px;font-weight:700}
+.t2 .chips button{background:#e7ecef;border-radius:22px}.t2 .chips .on{background:#21414f;color:#fff}
+
+/* 案3 伝票 */
+.t3{background:#dfe8e2}
+.slip{background:#fff;margin:14px 14px 0;padding:14px 14px 12px;color:#1c2a24;position:relative;box-shadow:0 2px 0 #0002}
+.slip::after{content:"";position:absolute;left:0;right:0;bottom:-7px;height:7px;background:linear-gradient(135deg,#fff 5px,transparent 0) 0 0/10px 7px,linear-gradient(225deg,#fff 5px,transparent 0) 0 0/10px 7px}
+.slip .t{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid #2c5a48;padding-bottom:5px;font-weight:700;color:#234b3b}
+.slip .l{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid #9fc0b0;min-height:42px;width:100%;text-align:left;font:600 18px/1.3 "Klee One","Zen Kaku Gothic New",sans-serif}
+.slip .l .num{font-size:23px}
+.cut{border-top:2px dashed #6e8a7d;margin:14px -14px 0;padding:10px 14px 0}
+.cut .hand{font:600 20px/1.45 "Klee One","Zen Kaku Gothic New",sans-serif}
+.stamp{display:inline-block;white-space:nowrap;flex:none;border:3px solid currentColor;padding:3px 9px;font-weight:900;font-size:16px;transform:rotate(-5deg);border-radius:5px}
+.t3 .tags span{border:1px solid #2c5a48;padding:1px 7px;font-size:13px;font-weight:700}
+.t3 .wait{display:flex;justify-content:space-between;align-items:center;width:100%;background:#c23b22;color:#fff;padding:10px 16px;min-height:52px;font-weight:700;text-align:left}
+.t3 .big{background:#1f4a39;color:#fff}
+.t3 .chips button{background:#fff}.t3 .chips .on{background:#1f4a39;color:#fff}
+.rul{position:relative;background:#fff;border-block:2px solid #1f4a39}
+.rul::before{content:"";position:absolute;left:50%;top:0;width:4px;height:58px;margin-left:-2px;background:#c23b22;z-index:1}
+.rs{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding:0 50%;scrollbar-width:none;height:98px;cursor:grab}
+.rs::-webkit-scrollbar{display:none}
+.rs button{flex:none;width:26px;margin-left:-13px;margin-right:13px;scroll-snap-align:center;display:flex;flex-direction:column;align-items:center}
+.rs button::before{content:"";width:2px;height:28px;background:#1f4a39}
+.rs button.m::before{height:46px;width:3px}
+.rs .num{font-size:21px;margin-top:6px}
+
+/* 案4 番付表 */
+.t4{background:#fff;color:#111}
+.t4 .hd{padding:14px 14px 8px;border-bottom:5px double #111;display:flex;justify-content:space-between;align-items:baseline}
+.t4 .hd b{font:800 24px/1.2 "Shippori Mincho B1","Yu Mincho",serif}
+.t4 .wait{display:flex;justify-content:space-between;align-items:center;width:100%;background:#ffe45c;padding:6px 14px;min-height:46px;font-weight:700;text-align:left}
+.ln{display:grid;grid-template-columns:minmax(0,1fr) 88px 48px;gap:8px;align-items:center;padding:8px 14px;border-bottom:1px solid #aaa;width:100%;text-align:left;min-height:56px}
+.ln:nth-child(even){background:#f3f3ef}
+.ln b{font:800 17px/1.25 "Shippori Mincho B1","Yu Mincho",serif;display:block}
+.ln small{font-size:13px;color:#444;display:block}
+.ln>.num{font-size:26px;text-align:right;line-height:1}
+.ln.r{grid-template-columns:26px minmax(0,1fr) 88px 48px}
+.ln.r:first-child b{font-size:19px}.ln b,.ln.r b{word-break:keep-all}
+.ln.r>.num:first-child{text-align:left}
+.two{display:grid;gap:3px;font-size:13px;line-height:1}
+.two div{display:grid;grid-template-columns:1fr;height:15px;background:#ddd;position:relative}
+.two i{position:absolute;inset:0 auto 0 0;background:#0f4c81}.two div+div i{background:#c4520a}
+.lg{display:flex;gap:14px;padding:8px 14px 0;font-size:13px;font-weight:700}
+.lg i{display:inline-block;width:18px;height:11px;margin-right:4px;background:#0f4c81}.lg span+span i{background:#c4520a}
+.t4 .chips button{border:1px solid #111;padding:0 10px}.t4 .chips .on{background:#111;color:#fff}
+.fd{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;padding:10px 10px 8px}
+.fd>div{text-align:center;font-size:13px;font-weight:700;line-height:1.2}
+.fd .num{font-size:30px;line-height:1.1}
+.fd .tr{height:330px;background:#ececE6;position:relative;touch-action:none;cursor:ns-resize;margin-top:4px}
+.fd .tr i{position:absolute;inset:auto 0 0 0;background:#0f4c81;border-top:12px solid #111}
+.fd .af i{background:#c4520a}.fd .no i{background:#bbb;border-color:#888}
+.fd .tr::after{content:"";position:absolute;left:0;right:0;top:50%;border-top:2px dashed #fff;mix-blend-mode:difference}
+.t4 .big{background:#111;color:#fff}
+
+.foot{padding:10px 16px 14px;flex:none}
+.kv{display:flex;justify-content:space-between;align-items:center;padding:12px 16px 4px;gap:8px}
+
+/* 後味の入力 */
+.aft{max-width:1240px;margin:auto;padding:clamp(32px,5vw,64px) max(5vw,16px);display:grid;grid-template-columns:minmax(0,390px) minmax(0,1fr);gap:32px 64px;align-items:center}
+.aft h2{font-size:clamp(28px,4vw,40px);line-height:1.2;font-weight:900}
+.aft li{padding:14px 0;border-bottom:1px solid var(--line)}.aft li b{display:block;font-size:18px}
+@media(max-width:560px){.wd li{font-size:13px;word-break:auto-phrase}}
+@media(max-width:760px){.aft{grid-template-columns:1fr}.aft>div:first-child{order:2}}
+.tg{display:flex;flex-wrap:wrap;gap:7px;padding:8px 16px}
+.tg button{min-height:44px;padding:0 11px;border:2px solid #1d1712;font-weight:700;background:#fff}
+.tg .on{background:#ffde59}
+.vd{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;padding:4px 16px}
+.vd button{min-height:50px;border:2px solid #1d1712;font-weight:700;font-size:14px}
+.in{display:block;padding:10px 16px 4px;font-weight:700}.in input{display:block;width:100%;min-height:46px;margin-top:4px;font:500 16px 'Zen Kaku Gothic New',sans-serif;border:2px solid #1d1712;background:#fff;color:#1d1712;padding:0 10px}
+.end{display:grid;grid-template-columns:1fr 2fr;gap:8px}.end button:first-child{border:2px solid #1d1712;font-weight:700}
+.vd .on{background:#1d1712;color:#fff}
+@media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+</style>
+</head>
+<body>
+<section class="top">
+<h1>あとあじ帳 UI 4案</h1>
+<p>前回なにを食べて、後味がどうだったかを店先で思い出すための、自分専用の採点帳。点は5項目を0〜10で付け、重みを掛けて100点にします。後味を30点と重くしました。</p>
+<div class="dish"><span>塩ラーメン<br>麺処ひなた</span><span class="num">80.0</span></div>
+<div class="wt" id="wt"></div>
+<ul class="wd"><li><span class="num">3</span>不満</li><li><span class="num">5</span>ふつう</li><li><span class="num">7</span>また食べたい</li><li><span class="num">9</span>忘れられない</li></ul>
+<nav class="jump" aria-label="案へ移動"><a href="#p1">案1 壁の短冊</a><a href="#p2">案2 店先の1秒</a><a href="#p3">案3 伝票</a><a href="#p4">案4 番付表</a><a href="#after">後味の入力</a></nav>
+<p class="note">店名と点数はすべて見本です。各案の「採点」は実際に触れます。画面下の「ホーム・店・採点・順位」と、順位のジャンル切り替えも動きます。</p>
+</section>
+<main id="main"></main>
+<section class="aft" id="after">
+<div class="ph t1" id="aph"></div>
+<div><h2>後味は、食後に一度だけ</h2>
+<ul>
+<li><b>店では後味以外の4項目だけ</b>食べた直後には分からないので、あとに回します。</li>
+<li><b>何品食べても入力は1回</b>同じ後味を全品に入れ、違う品だけ直します。</li>
+<li><b>味の点もここで直せる</b>食後に「そこまででもなかった」と思ったときのためです。</li>
+<li><b>忘れたら飛ばせる</b>記録は残り、順位には入りません。</li>
+</ul></div>
+</section>
+<script>
+{
+const W=[4,3,1,1,1],K=['味','後味','食感・温度','量','値段'],V=['また頼む','別のにする','もう頼まない'];
+const D=[
+['麺処ひなた','塩ラーメン','ラーメン',[8.5,8,8,6.5,7.5],['すっきり','余韻が良い'],'飲み干しても軽い',0],
+['中華そば まる井','中華そば','ラーメン',[8,8,7.5,6,8],['すっきり'],'毎週でもいける',0],
+['麺処ひなた','味玉醤油','ラーメン',[8,6,8,7,6],['のどが渇く','塩気が残る'],'うまいが、夕方までのどが渇いた',1],
+['らーめん三ツ角','魚介つけ麺','ラーメン',[8.5,4,8.5,8.5,6.5],['胃が重い'],'うまいのに夜まで重い',1],
+['らーめん三ツ角','豚骨ラーメン','ラーメン',[7,3,6.5,7,6.5],['脂が残る','においが残る'],'においが翌朝まで',2],
+['麺処ひなた','半チャーハン','ラーメン',[5,4.5,5,6,5.5],['脂が残る'],'油が多い',2],
+['魚と飯 潮','刺身定食','定食',[8,8.5,7,6.5,6],['すっきり'],'後口がきれい',0],
+['定食のもりや','しょうが焼き','定食',[7.5,6.5,7,7.5,8],['塩気が残る'],'ごはんが進む',0],
+['スパイス小路','チキンカレー','カレー',[7.5,7,6.5,6,7],['辛さが残る'],'辛さが心地よい',0],
+['喫茶こもれび','欧風ビーフ','カレー',[8,6,7,6,5.5],['胃が重い'],'こってり、昼向き',1]
+].map(a=>({shop:a[0],name:a[1],g:a[2],s:a[3],tags:a[4],say:a[5],v:a[6],pt:a[3].reduce((t,x,i)=>t+x*W[i],0)}));
+const f=x=>x.toFixed(1),tags=t=>'<div class="tags">'+t.map(x=>`<span>${x}</span>`).join('')+'</div>';
+const vd=v=>`<span class="v v${v}">${V[v]}</span>`,$=s=>document.querySelector(s);
+const sio=D[0],aji=D[2],cha=D[5];
+const visits={'麺処ひなた':4,'中華そば まる井':2,'らーめん三ツ角':2,'魚と飯 潮':1,'定食のもりや':3,'スパイス小路':1,'喫茶こもれび':2};
+const byPt=(a,b)=>b.pt-a.pt||b.s[1]-a.s[1];
+const menus=g=>D.filter(d=>d.g===g).sort(byPt);
+const shops=g=>[...new Set(D.filter(d=>d.g===g).map(d=>d.shop))].map(s=>{const m=D.filter(d=>d.shop===s&&d.g===g).sort(byPt);return{shop:s,top:m[0],avg:m.reduce((t,d)=>t+d.pt,0)/m.length}}).sort((a,b)=>b.top.pt-a.top.pt);
+const nav=p=>`<div class="nav">${[['home','ホーム'],['shop','店'],['score','採点'],['rank','順位']].map(([k,t])=>`<button data-go="${p}-${k}">${t}</button>`).join('')}</div>`;
+
+/* 採点の状態: 案ごとに1つ */
+const S={};for(const p of['p1','p2','p3','p4'])S[p]={s:[7.5,null,5,5,5],i:0,g:'ラーメン',m:0};
+S.p4.s=[7.5,null,7,6,6.5];
+const part=s=>s.reduce((t,x,i)=>t+(x??0)*W[i],0);
+const place=(pt,g='ラーメン')=>1+D.filter(d=>d.g===g&&d.pt>pt).length;
+const fore=s=>{const a=part(s);if(s[1]!=null)return{n:f(a),of:'点',t:`ラーメン ${place(a)}位`};
+ const hi=place(a+30),lo=place(a);return{n:f(a),of:'／70点（後味はまだ）',t:hi===lo?`ラーメン ${hi}位`:`後味しだいで ${hi}〜${lo}位`}};
+const word=x=>x==null?'食後に入れる':x<2?'つらい':x<4?'不満':x<5?'いまひとつ':x<6?'ふつう':x<7?'わりと良い':x<8.5?'また食べたい':x<9.5?'忘れられない':'最高';
+const chips=p=>`<div class="kv"><div class="chips">${['ラーメン','定食','カレー'].map(g=>`<button data-g="${p}|${g}" class="${S[p].g===g?'on':''}" aria-pressed="${S[p].g===g}">${g}</button>`).join('')}</div></div><div class="kv" style="padding-top:4px"><div class="chips">${['メニュー順','店順'].map((g,i)=>`<button data-m="${p}|${i}" class="${S[p].m===i?'on':''}" aria-pressed="${S[p].m===i}">${g}</button>`).join('')}</div></div>`;
+const rows=p=>S[p].m?shops(S[p].g).map(x=>({name:x.shop,sub:`看板 ${x.top.name}`,ex:`平均${f(x.avg)}・${visits[x.shop]}回`,pt:x.top.pt,d:x.top})):menus(S[p].g).map(d=>({name:d.name,sub:d.shop,ex:'',pt:d.pt,d}));
+
+const X={
+p1:{t:'壁の短冊',rec:1,lead:'食べた品が店の壁の短冊になって増えていく。点の高い品ほど大きく貼り出される。',
+ dl:[['採点','「不満・ふつう・満足」で大まかに決め、±で直す'],['後味','品名の真横にタグとひとこと'],['良い所','押し間違えにくく、店で何を頼むかがすぐ決まる'],['弱い所','縦書きなので、長い品名は省略が要る']],
+ home:()=>`<div class="sc"><div class="hd"><small>すぐ近く 40m</small><b>麺処ひなた</b></div>
+ <div class="st big1"><div class="vt">塩ラーメン</div><div><small>次に頼むなら</small><div class="num">80.0</div>${tags(sio.tags)}<p style="margin-top:8px">${sio.say}</p></div></div>
+ <div class="shelf"><h4>前回 12月6日</h4><p><b>味玉醤油 ${f(aji.pt)}</b> ${vd(1)}</p><p>${aji.say}</p></div>
+ <button class="wait" data-go="after"><span>後味がまだ<small>定食のもりや さば味噌定食</small></span><span>入れる</span></button>
+ <div class="shelf"><h4>ほかの近い店</h4><p>中華そば まる井　350m</p><p style="margin-top:6px">喫茶こもれび　600m</p></div></div>`,
+ shop:()=>`<div class="sc"><div class="hd"><small>ラーメン・4回行った店</small><b>麺処ひなた</b></div>
+ <div class="st big1"><div class="vt">塩ラーメン</div><div><small>看板</small><div class="num">80.0</div><small>76.5 → 78.0 → 80.0</small>${tags(sio.tags)}<p style="margin-top:6px">${sio.say}</p></div></div>
+ <div class="shelf v1"><h4>別のにする（前回食べた）</h4><ul style="color:#1d1712"><li class="st"><span class="vt">味玉醤油</span><span class="num">${f(aji.pt)}</span></li><li class="say">${tags(aji.tags)}<p style="margin-top:8px">${aji.say}</p><p style="margin-top:6px">12月6日</p></li></ul></div>
+ <div class="shelf v2 mut"><h4>もう頼まない</h4><ul style="color:#1d1712"><li class="st"><span class="vt">半チャーハン</span><span class="num">${f(cha.pt)}</span></li><li class="say">${tags(cha.tags)}<p style="margin-top:8px">${cha.say}</p></li></ul></div></div><div class="foot"><button class="big" data-go="p1-score">今日の分を採点する</button></div>`,
+ score:()=>{const q=S.p1,x=q.s[q.i],r=fore(q.s);return`<div class="flash"><small>中華そば まる井　ワンタン麺</small><div><span class="num">${r.n}</span> ${r.of}</div><b>${r.t}</b></div>
+ <div class="steps">${K.map((k,i)=>`<button data-i="p1|${i}" class="${i===q.i?'on':''}"><span>${k.replace("・","・<br>")}</span><span class="num">${q.s[i]==null?'あとで':f(q.s[i])}</span></button>`).join('')}</div>
+ <div class="sc"><div class="now"><p>${K[q.i]}（${W[q.i]*10}点分）</p><div class="num">${x==null?'—':f(x)}</div><p>${word(x)}</p></div></div>
+ <div class="pad"><div class="r w">${[[3,'不満'],[5,'ふつう'],[7.5,'満足']].map(([n,t])=>`<button data-set="p1|${n}">${t}<br><span class="num">${f(n)}</span></button>`).join('')}</div><div class="r">${[-1,-.5,.5,1].map(n=>`<button data-add="p1|${n}" class="num" style="font-size:22px">${n>0?'＋':'−'}${Math.abs(n)}</button>`).join('')}</div><button class="big" data-next="p1">${q.i===4?'最初に戻る':'次へ'}</button></div>`},
+ rank:()=>`<div class="hd"><b>${S.p1.g}の順位</b></div>${chips('p1')}<div class="sc"><ol class="rk1" tabindex="0">${rows('p1').map((r,i)=>`<li><div class="st" ${r.d.v===2?'style="background:#eee7d8;border-color:#8b8175"':''}><span class="num">${f(r.pt)}</span><span class="vt">${r.name.replace(/\s/g,'')}</span></div><small><b>${i+1}位</b><br>${r.ex?r.ex.replace('・','<br>'):r.d.tags[0]}</small></li>`).join('')}</ol></div>`},
+p2:{t:'店先の1秒',lead:'店の前で開くと、前回の自分のひとことが画面いっぱいに出る。色が次の判断を表す。',
+ dl:[['採点','0〜10の数字キーを押し、必要なら「.5」を足す'],['後味','ひとことを見出しに、色は緑・橙・赤'],['良い所','4案で一番速く思い出せる。採点も速い'],['弱い所','位置情報が前提。品どうしを見比べにくい']],
+ home:()=>`<div class="sc"><div class="field f1"><div class="at"><span>麺処ひなた</span><span>40m</span></div><h4>${aji.say}</h4><p style="margin-top:12px">前回 12月6日　味玉醤油 ${f(aji.pt)}<br>後味 18／30　${aji.tags.join('・')}</p><button class="big" data-go="p2-shop"><span>次は 塩ラーメン</span><span class="num">80.0</span></button></div>
+ <div class="sheet"><button class="li" data-go="after"><span><b class="v1">後味がまだ</b><small>定食のもりや さば味噌定食</small></span><b>入れる</b></button>
+ ${[['中華そば まる井','毎週でもいける','350m',0],['喫茶こもれび','こってり、昼向き','600m',1],['らーめん三ツ角','うまいのに夜まで重い','900m',1]].map(a=>`<div class="li"><span class="dot d${a[3]}"></span><span style="flex:1"><b>${a[0]}</b><small>${a[1]}</small></span><span>${a[2]}</span></div>`).join('')}</div></div>`,
+ shop:()=>`<div class="sc"><div class="field f0"><div class="at"><span>麺処ひなた</span><span>次に頼むなら</span></div><h4>塩ラーメン</h4><p style="margin-top:8px">${sio.say}。${sio.tags.join('・')}</p><p class="num" style="font-size:62px;line-height:1">80.0</p></div>
+ <div class="sheet">${[aji,cha].map(d=>`<div class="li"><span class="dot d${d.v}"></span><span style="flex:1"><b>${d.name}</b><small>${d.say}</small>${vd(d.v)}</span><span class="num">${f(d.pt)}</span></div>`).join('')}</div>
+ <div class="sheet"><b>来店</b>${[['12月6日','味玉醤油、半チャーハン'],['11月14日','塩ラーメン'],['10月3日','塩ラーメン']].map(a=>`<div class="li" style="min-height:44px"><span>${a[0]}</span><span>${a[1]}</span></div>`).join('')}</div></div>`,
+ score:()=>{const q=S.p2,x=q.s[q.i],r=fore(q.s);return`<div class="field" style="background:#21414f"><div class="at"><span>ワンタン麺</span><span>${q.i+1}／5</span></div><h4>${K[q.i]}は？</h4><p class="num" style="font-size:96px;line-height:1">${x==null?'—':f(x)}</p><p>${word(x)}</p></div>
+ <div class="sc" style="padding:12px 18px"><p><span class="num" style="font-size:28px">${r.n}</span> ${r.of}</p><p><b>${r.t}</b></p></div>
+ <div class="key num">${[0,1,2,3,4,5,6,7,8,9,10].map(n=>`<button data-set="p2|${n}" class="${x!=null&&Math.floor(x)===n?'on':''}">${n}</button>`).join('')}<button data-half="p2" class="${x!=null&&x%1?'on':''}">.5</button><button class="wide" data-next="p2">${q.i===4?'最初に戻る':'次へ'}</button></div>`},
+ rank:()=>`${chips('p2')}<div class="sc"><ol class="sheet">${rows('p2').map((r,i)=>`<li><span class="num" style="width:24px">${i+1}</span><span class="dot d${r.d.v}"></span><span style="flex:1"><b>${r.name}</b><small>${r.ex||r.d.say}</small></span><span class="num">${f(r.pt)}</span></li>`).join('')}</ol></div>`},
+p3:{t:'伝票',lead:'来店1回が伝票1枚。ミシン目の下に、手書きのような字で後味が残る。',
+ dl:[['採点','目盛りの定規を横になぞって「決定」'],['後味','伝票の下の半券に、来店全体のひとこと'],['良い所','その日の食事をまるごと思い出せる。眺めて楽しい'],['弱い所','通うほど伝票が増え、当たりの品を探しにくい']],
+ home:()=>`<button class="wait" data-go="after"><span>後味がまだ　定食のもりや</span><span>入れる</span></button><div class="sc" style="padding-bottom:20px"><div class="slip"><div class="t"><span>麺処ひなた</span><span>40m</span></div><div class="l"><span>味玉醤油</span><span class="num">${f(aji.pt)}</span></div><div class="l"><span>半チャーハン</span><span class="num">${f(cha.pt)}</span></div><div class="cut"><p class="hand">${aji.say}</p><div class="kv" style="padding:8px 0 0">${tags(aji.tags)}</div></div></div>
+ <div class="slip" style="margin-top:24px"><div class="t"><span>中華そば まる井</span><span>350m</span></div><div class="l"><span>中華そば</span><span class="num">77.5</span></div><div class="cut"><p class="hand">毎週でもいける</p></div></div></div><div class="foot"><button class="big" data-go="p3-score">新しい伝票を書く</button></div>`,
+ shop:()=>`<div class="sc" style="padding-bottom:20px"><div class="slip"><div class="t"><span>麺処ひなた</span><span>前回 12月6日</span></div><div class="l"><span>味玉醤油</span><span class="num">${f(aji.pt)}</span></div><div class="l"><span>半チャーハン</span><span class="num">${f(cha.pt)}</span></div><div class="cut"><p class="hand">${aji.say}</p><div class="kv" style="padding:10px 0 4px">${tags(aji.tags)}<span class="stamp v1">別のにする</span></div></div></div>
+ <div class="slip" style="margin-top:24px"><div class="t"><span>4枚のうち2枚目</span><span>11月14日</span></div><div class="l"><span>塩ラーメン</span><span class="num">80.0</span></div><div class="cut"><p class="hand">${sio.say}</p><div class="kv" style="padding:10px 0 4px">${tags(sio.tags)}<span class="stamp v0">また頼む</span></div></div></div></div><div class="foot"><button class="big" data-go="p3-score">今日の伝票を書く</button></div>`,
+ score:()=>{const q=S.p3,x=q.s[q.i],r=fore(q.s);return`<div class="sc"><div class="slip"><div class="t"><span>まる井　ワンタン麺</span><span>今日</span></div>${K.map((k,i)=>`<button class="l" data-i="p3|${i}" style="${i===q.i?'background:#fff0a8':''}"><span>${k}</span><span class="num" data-v="${i}">${q.s[i]==null?'あとで':f(q.s[i])}</span></button>`).join('')}<div class="cut"><p><span class="num" style="font-size:40px;line-height:1" id="r3n">${r.n}</span> <span id="r3o">${r.of}</span></p><b id="r3t">${r.t}</b></div></div></div>
+ <p style="text-align:center;font-weight:700;padding:4px" ><span>${K[q.i]}</span>　<span id="r3w">${word(x)}</span></p><div class="rul"><div class="rs" id="rs" tabindex="0" aria-label="${K[q.i]}の点の定規">${Array.from({length:21},(_,n)=>`<button tabindex="-1" data-tick="${n/2}" class="${n%2?'':'m'}" aria-label="${n/2}点">${n%2?'':`<span class="num">${n/2}</span>`}</button>`).join('')}</div></div><div class="foot"><button class="big" data-next="p3">${q.i===4?'最初に戻る':'決定して次へ'}</button></div>`},
+ rank:()=>`${chips('p3')}<div class="sc" style="padding-bottom:20px"><div class="slip"><div class="t"><span>${S.p3.g}</span><span>${S.p3.m?'店順':'メニュー順'}</span></div>${rows('p3').map((r,i)=>`<div class="l" style="padding:5px 0"><span class="num" style="width:20px">${i+1}</span><span style="flex:1">${r.name}<br><small style="font-size:14px">${r.ex||r.d.say}</small></span><span class="num">${f(r.pt)}</span></div>`).join('')}</div></div>`},
+p4:{t:'番付表',lead:'味と後味を2本の棒で並べる。上の棒だけ長い品は「うまいが、あとが重い」。',
+ dl:[['採点','5本のつまみを上下に動かし、一度に全部見て決める'],['後味','どの行にも、味の下に後味の棒'],['良い所','品どうしの比較に一番強い。採点のバランスが見える'],['弱い所','情報が多く、動かす幅が細かいので店先では疲れる']],
+ home:()=>`<div class="hd"><b>あとあじ番付</b><span>12月25日</span></div><button class="wait" data-go="after"><span>後味がまだ　さば味噌定食</span><span>入れる</span></button><div class="lg"><span><i></i>味</span><span><i></i>後味</span></div><div class="sc"><div>${[[aji,'麺処ひなた 40m'],[D[1],'まる井 350m'],[D[9],'こもれび 600m'],[D[3],'三ツ角 900m'],[D[7],'もりや 1.2km'],[D[8],'スパイス小路 1.4km']].map(([d,t])=>`<div class="ln"><span><b>${t.split(' ')[0]}</b><small>${t.split(' ')[1]}・前回 ${d.name}</small></span>${two(d)}<span class="num">${f(d.pt)}</span></div>`).join('')}</div></div>`,
+ shop:()=>`<div class="hd"><b>麺処ひなた</b><span>4回・平均67.0</span></div><div class="lg"><span><i></i>味</span><span><i></i>後味</span></div><div class="sc"><div>${[sio,aji,cha].map(d=>`<div class="ln"><span><b>${d.name}</b><small>${d.say}</small>${vd(d.v)}</span>${two(d)}<span class="num">${f(d.pt)}</span></div>`).join('')}</div><div style="padding:14px"><b>前回 12月6日</b><p>味玉醤油と半チャーハン。${aji.tags.join('、')}。</p></div><div style="padding:0 14px"><b>塩ラーメンの点の動き</b>${[['9月5日',76.5],['10月3日',78],['11月14日',80]].map(a=>`<div style="display:grid;grid-template-columns:72px 1fr 44px;gap:8px;align-items:center;padding:4px 0"><span>${a[0]}</span><span style="height:16px;background:#ddd"><i style="display:block;height:100%;background:#111;width:${a[1]}%"></i></span><span class="num" style="font-size:20px">${f(a[1])}</span></div>`).join('')}</div></div>`,
+ score:()=>{const q=S.p4,r=fore(q.s);return`<div class="hd"><b>ワンタン麺</b><span>まる井</span></div><div class="kv"><span><span class="num" style="font-size:44px;line-height:1">${r.n}</span> ${r.of}</span></div><p style="padding:0 16px"><b>${r.t}</b></p><div class="sc"><div class="fd">${K.map((k,i)=>`<div class="${i===1?'af':''} ${q.s[i]==null?'no':''}"><div style="height:34px;display:grid;place-items:center"><span>${k.replace("・","・<br>")}</span></div><div class="num">${q.s[i]==null?'—':f(q.s[i])}</div><div class="tr" data-fd="${i}" role="slider" tabindex="0" aria-label="${k}" aria-valuemin="0" aria-valuemax="10" aria-valuenow="${q.s[i]??5}"><i style="height:${(q.s[i]??5)*10}%"></i></div><small>${W[i]*10}点分</small></div>`).join('')}</div></div><div class="foot"><button class="big" data-clr="p4">後味を「あとで」に戻す</button></div>`},
+ rank:()=>`<div class="hd"><b>${S.p4.g}番付</b><span>${S.p4.m?'店順':'メニュー順'}</span></div>${chips('p4')}<div class="lg"><span><i></i>味</span><span><i></i>後味</span></div><div class="sc"><ol>${rows('p4').map((r,i)=>`<li class="ln r"><span class="num">${i+1}</span><span><b>${r.name}</b><small>${r.ex||r.sub}</small></span>${two(r.d)}<span class="num">${f(r.pt)}</span></li>`).join('')}</ol></div>`}
+};
+function two(d){return`<span class="two" role="img" aria-label="味${d.s[0]}、後味${d.s[1]}"><div><i style="width:${d.s[0]*10}%"></i></div><div><i style="width:${d.s[1]*10}%"></i></div></span>`}
+
+$('#wt').innerHTML=K.map((k,i)=>`<div class="${i===1?'k':''}" style="flex:${W[i]}"><i style="height:${sio.s[i]*10}%"></i><b>${k}</b><span class="num">${sio.s[i]*W[i]}</span></div>`).join('');
+$('#main').innerHTML=Object.entries(X).map(([p,x],n)=>`<section class="opt" id="${p}"><header><div><h2>案${n+1} ${x.t}${x.rec?'<small>おすすめ</small>':''}</h2><p>${x.lead}</p></div><dl>${x.dl.map(a=>`<dt>${a[0]}</dt><dd>${a[1]}</dd>`).join('')}</dl></header><div class="row">${[['home','ホーム'],['shop','店のページ'],['score','採点（触れます）'],['rank','ジャンル別の順位']].map(([k,t])=>`<div class="cell" id="${p}-${k}"><h3>${t}</h3><div class="ph t${n+1}"><div class="body" style="display:contents"></div>${nav(p)}</div></div>`).join('')}</div></section>`).join('');
+const draw=(p,k)=>{const e=$(`#${p}-${k} .body`);e.innerHTML=X[p][k]();if(p==='p3'&&k==='score')ruler()};
+function ruler(){const q=S.p3,r=$('#rs'),x=q.s[q.i]??5,at=v=>v*52;r.scrollLeft=at(x);let first=q.s[q.i]==null;
+ r.onscroll=()=>{const v=Math.max(0,Math.min(10,Math.round(r.scrollLeft/26)/2));if(first&&v===5)return;first=false;if(q.s[q.i]===v)return;q.s[q.i]=v;const o=fore(q.s);$(`#p3-score [data-v="${q.i}"]`).textContent=f(v);$('#r3n').textContent=o.n;$('#r3o').textContent=o.of;$('#r3t').textContent=o.t;$('#r3w').textContent=word(v)};
+ r.onkeydown=e=>{const d={ArrowRight:26,ArrowLeft:-26}[e.key];if(d){e.preventDefault();r.scrollLeft+=d}};
+ let sx=null,sl;r.onpointerdown=e=>{if(e.pointerType==='mouse'){sx=e.clientX;sl=r.scrollLeft}};r.onpointermove=e=>{if(sx!=null&&Math.abs(e.clientX-sx)>3){r.style.scrollSnapType='none';r.scrollLeft=sl-(e.clientX-sx)}};r.onpointerup=r.onpointerleave=()=>{sx=null;r.style.scrollSnapType=''}}
+for(const p in X)for(const k of['home','shop','score','rank'])draw(p,k);
+
+/* 後味の入力 */
+const A={s:6,a:7.5,t:['塩気が残る'],v:0,say:'ごはんを減らせばちょうどいい',st:''};
+const T=['すっきり','余韻が良い','脂が残る','塩気が残る','のどが渇く','胃が重い','においが残る','辛さが残る'];
+const base=6.5+7+8;
+const esc=t=>t.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const adraw=()=>{const pt=A.a*4+A.s*3+base;
+if(A.st){$('#aph').innerHTML=`<div class="hd"><small>定食のもりや　12月25日</small><b>${A.st==='ok'?'短冊が1枚増えました':'後味なしで残しました'}</b></div><div class="sc">${A.st==='ok'?`<div class="st big1"><div class="vt" style="font-size:30px">さば味噌定食</div><div><small>定食 ${place(pt,'定食')}位</small><div class="num">${f(pt)}</div>${tags(A.t)}<p style="margin-top:8px">${esc(A.say)}</p><p style="margin-top:8px">${V[A.v]}</p></div></div>`:`<p style="padding:16px">記録は店のページに残ります。順位には入りません。</p>`}</div><div class="foot"><button class="big" data-ast="">入力に戻る</button></div>`;return}
+$('#aph').innerHTML=`<div class="flash"><small>定食のもりや　さば味噌定食</small><div><span class="num">${f(pt)}</span> 点</div><b>定食 ${place(pt,'定食')}位</b></div><div class="sc">
+<div class="kv"><b>後味　${word(A.s)}</b><span class="num" style="font-size:40px;line-height:1">${f(A.s)}</span></div><div class="pad" style="padding-block:4px"><div class="r">${[-1,-.5,.5,1].map(n=>`<button data-as="${n}" class="num" style="font-size:22px;min-height:48px">${n>0?'＋':'−'}${Math.abs(n)}</button>`).join('')}</div></div>
+<div class="tg">${T.map(t=>`<button data-at="${t}" class="${A.t.includes(t)?'on':''}" aria-pressed="${A.t.includes(t)}">${t}</button>`).join('')}</div>
+<div class="vd">${V.map((t,i)=>`<button data-av="${i}" class="${A.v===i?'on':''}" aria-pressed="${A.v===i}">${t}</button>`).join('')}</div>
+<div class="kv"><span><b>味を直す</b>　<span class="num" style="font-size:24px">${f(A.a)}</span></span><span class="chips"><button data-aa="-0.5" class="num" aria-label="味を0.5下げる" style="border:2px solid">−0.5</button><button data-aa="0.5" class="num" aria-label="味を0.5上げる" style="border:2px solid">＋0.5</button></span></div><label class="in" for="say">ひとこと<input id="say" maxlength="40" value="${esc(A.say)}"></label></div><div class="foot end"><button data-ast="skip">飛ばす</button><button class="big" data-ast="ok">保存する</button></div>`};
+adraw();
+
+document.addEventListener('input',e=>{if(e.target.id==='say')A.say=e.target.value});
+const cl=x=>Math.max(0,Math.min(10,x));
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ const go=(p,k='score')=>{const sel=[...b.attributes].find(a=>a.name.startsWith('data-'));draw(p,k);if(sel)$(`#${p}-${k} [${sel.name}="${CSS.escape(sel.value)}"]`)?.focus({preventScroll:true})};
+ if(d.go){const t=document.getElementById(d.go);t.scrollIntoView({block:'nearest',inline:'center'})}
+ else if(d.g){const[p,g]=d.g.split('|');S[p].g=g;go(p,'rank')}
+ else if(d.m){const[p,m]=d.m.split('|');S[p].m=+m;go(p,'rank')}
+ else if(d.i){const[p,i]=d.i.split('|');S[p].i=+i;go(p)}
+ else if(d.set){const[p,n]=d.set.split('|');S[p].s[S[p].i]=+n;go(p)}
+ else if(d.add){const[p,n]=d.add.split('|'),q=S[p];q.s[q.i]=cl((q.s[q.i]??5)+ +n);go(p)}
+ else if(d.half){const q=S[d.half],x=q.s[q.i]??5;q.s[q.i]=x%1?Math.floor(x):cl(x+.5);go(d.half)}
+ else if(d.next){const q=S[d.next];q.i=(q.i+1)%5;go(d.next)}
+ else if(d.clr){S.p4.s[1]=null;go('p4')}
+ else if(d.tick)$('#rs').scrollTo({left:d.tick*52,behavior:'auto'});
+ else if(d.ast!=null){A.st=d.ast;adraw()}
+ else if(d.as){A.s=cl(A.s+ +d.as);adraw()}
+ else if(d.aa){A.a=cl(A.a+ +d.aa);adraw()}
+ else if(d.at){A.t=A.t.includes(d.at)?A.t.filter(x=>x!==d.at):[...A.t,d.at];adraw()}
+ else if(d.av){A.v=+d.av;adraw()}});
+
+/* 案4 のつまみ */
+let drag=null;
+const setF=(i,v)=>{S.p4.s[i]=cl(Math.round(v*2)/2);draw('p4','score')};
+document.addEventListener('pointerdown',e=>{const t=e.target.closest('[data-fd]');if(!t)return;const r=t.getBoundingClientRect();drag={i:+t.dataset.fd,b:r.bottom,h:r.height};setF(drag.i,(drag.b-e.clientY)/drag.h*10);e.preventDefault()});
+document.addEventListener('pointermove',e=>{if(drag)setF(drag.i,(drag.b-e.clientY)/drag.h*10)});
+for(const n of['pointerup','pointercancel'])document.addEventListener(n,()=>drag=null);
+document.addEventListener('keydown',e=>{const t=e.target.closest?.('[data-fd]');if(!t)return;const k={ArrowUp:.5,ArrowDown:-.5}[e.key];if(!k)return;e.preventDefault();const i=+t.dataset.fd;setF(i,(S.p4.s[i]??5)+k);$(`[data-fd="${i}"]`).focus({preventScroll:true})});
+}
+</script>
+</body>
+</html>
