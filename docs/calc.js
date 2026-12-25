@@ -1,16 +1,14 @@
 // 採点と順位の計算。画面にも保存にも触らない（node tools/check.js で点検できる）
 const Calc = (() => {
-  const W = [4, 3, 1, 1, 1];                       // 0〜10点に掛ける重み。合計は必ず .0 か .5
-  const K = ['味', '後味', '食感・温度', '量', '値段'];
+  const W = [6, 2, 2];                             // 0〜10点に掛ける重み。合計は必ず整数
+  const K = ['味', '値段', '量'];
   const V = ['また頼む', '別のにする', 'もう頼まない'];
-  const AFTER = 1;                                 // 後味の位置
+  // 点に入れない、選ぶだけの記録
+  const AMT = ['少ない', 'ちょうどいい', '多い'], WAIT = ['なし', '10分まで', '30分まで', '1時間まで', '1時間より長い'], COZY = ['良い', 'ふつう', 'いまいち'], BAND = ['朝', '昼', '夕方', '夜'];
 
   const clamp = x => Math.max(0, Math.min(10, Math.round(x * 2) / 2));
-  const part = s => s.reduce((t, x, i) => t + (x ?? 0) * W[i], 0);
-  const full = s => s.every(x => x != null);
+  const part = s => s.reduce((t, x, i) => t + x * W[i], 0);
   const fmt = x => x.toFixed(1);
-  const word = x => x == null ? 'あとで' : x < 2 ? 'つらい' : x < 4 ? '不満' : x < 5 ? 'いまひとつ' : x < 6 ? 'ふつう'
-    : x < 7 ? 'わりと良い' : x < 8.5 ? 'また食べたい' : x < 9.5 ? '忘れられない' : '最高';
 
   // db: {shops, dishes, visits, eats} それぞれ Map(id → もの)
   const newer = (a, b) => b.visit.date.localeCompare(a.visit.date) || b.visit.at - a.visit.at;
@@ -20,8 +18,6 @@ const Calc = (() => {
     return [...db.eats.values()].filter(e => e.dishId === dishId && db.visits.has(e.visitId))
       .map(eat => ({ eat, visit: db.visits.get(eat.visitId) })).sort(newer);
   }
-  // 順位に使う記録: 後味まで入った中で一番新しいもの
-  const settled = hist => hist.find(h => h.visit.after === 'done' && full(h.eat.s));
 
   // その店への来店（新しい順）
   function visitsOf(db, shopId) {
@@ -33,7 +29,7 @@ const Calc = (() => {
     return [...db.eats.values()].filter(e => e.visitId === visitId).sort((a, b) => part(b.s) - part(a.s));
   }
 
-  const byPoint = (a, b) => b.pt - a.pt || b.s[AFTER] - a.s[AFTER] || b.s[0] - a.s[0];
+  const byPoint = (a, b) => b.pt - a.pt || b.s[0] - a.s[0] || b.s[1] - a.s[1];   // 同点は 味 → 値段
 
   // メニューの順位。hidden を true にすると「もう頼まない」と「もう行かない店」も入れる
   function menuRank(db, genre, hidden = false) {
@@ -41,7 +37,8 @@ const Calc = (() => {
     for (const dish of db.dishes.values()) {
       if (genre && dish.genre !== genre) continue;
       const shop = db.shops.get(dish.shopId); if (!shop) continue;
-      const h = settled(history(db, dish.id)); if (!h) continue;
+      const h = history(db, dish.id)[0];          // 一番新しい記録の点を使う
+      if (!h) continue;
       if (!hidden && (h.eat.v === 2 || shop.never)) continue;
       out.push({ dish, shop, eat: h.eat, visit: h.visit, s: h.eat.s, pt: part(h.eat.s) });
     }
@@ -67,17 +64,27 @@ const Calc = (() => {
   // 採点中の速報。同じ品の前の点は、今回の点に置き換わるので数えない
   function forecast(db, s, genre, dishId) {
     const list = menuRank(db, genre).filter(r => r.dish.id !== dishId);
-    const place = pt => 1 + list.filter(r => r.pt > pt).length;
-    const pt = part(s), of = list.length + 1;
-    if (full(s)) return { pt, max: 100, hi: place(pt), lo: place(pt), of };
-    return { pt, max: 70, hi: place(pt + 30), lo: place(pt), of };
+    const pt = part(s);
+    return { pt, place: 1 + list.filter(r => byPoint(r, { pt, s }) < 0).length, of: list.length + 1 };
+  }
+  // 物差し: 点がすぐ上とすぐ下の品
+  function beside(db, s, genre, dishId) {
+    const pt = part(s), l = menuRank(db, genre).filter(r => r.dish.id !== dishId).map(r => ({ name: r.dish.name, shop: r.shop.name, pt: r.pt }));
+    return { up: l.filter(r => r.pt >= pt).pop() || null, down: l.find(r => r.pt < pt) || null };
   }
 
-  // 物差し: 点がすぐ上とすぐ下の品。後味がまだのときは、どの品も後味を除いた点で比べる
-  function beside(db, s, genre, dishId) {
-    const v = full(s) ? part : x => part(x) - (x[AFTER] ?? 0) * W[AFTER], pt = v(s);
-    const l = menuRank(db, genre).filter(r => r.dish.id !== dishId).map(r => ({ name: r.dish.name, shop: r.shop.name, pt: v(r.s) })).sort((a, b) => b.pt - a.pt);
-    return { up: l.filter(r => r.pt >= pt).pop() || null, down: l.find(r => r.pt < pt) || null };
+  // 前の形（味・後味・食感・量・値段の5項目、ひとことは来店ごと）を今の形に直す。元の点は s5 に残す
+  const s3 = s => s.length === 5 ? [s[0] ?? 5, s[4] ?? 5, s[3] ?? 5] : s;
+  function upgrade(visits, eats) {
+    const E = eats.map(e => { if (e.s.length !== 5) return e; const { own, ...r } = e; return { ...r, s: s3(e.s), s5: e.s }; });
+    const V2 = visits.map(v => {
+      if (!('after' in v)) return v;
+      const { after, a, say, tags, ...r } = v, l = E.filter(e => e.visitId === v.id);
+      if (l.length && say && !l.some(e => e.say === say)) l[0].say = [l[0].say, say].filter(Boolean).join('／');
+      if (l.length && tags?.length && !l.some(e => tags.every(t => e.tags.includes(t)))) l[0].tags = [...new Set([...l[0].tags, ...tags])];
+      return r;
+    });
+    return { visits: V2, eats: E };
   }
 
   // 2点の距離（m）
@@ -95,6 +102,9 @@ const Calc = (() => {
     const [y, m, d] = s.split('-').map(Number);
     return (y === now.getFullYear() ? '' : y + '年') + `${m}月${d}日`;
   }
+  const bandOf = h => h < 4 ? 3 : h < 11 ? 0 : h < 15 ? 1 : h < 17 ? 2 : 3;
+  // 土曜の昼
+  const when = v => { const [y, m, d] = v.date.split('-').map(Number); return '日月火水木金土'[new Date(y, m - 1, d).getDay()] + '曜' + (v.band == null ? '' : 'の' + BAND[v.band]); };
   // 検索用: 全角半角・大文字小文字・ひらがなカタカナをそろえる
   const norm = s => s.normalize('NFKC').toLowerCase().replace(/[\u30a1-\u30f6]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60)).replace(/\s/g, '');
 
@@ -116,6 +126,6 @@ const Calc = (() => {
     return { name: name.slice(0, 60), map, raw: [...new Set(lines)].join(' ').slice(0, 200) };
   }
 
-  return { mapUrl, parseShare, W, K, V, AFTER, clamp, part, full, fmt, word, history, settled, visitsOf, eatsOf, menuRank, shopRank, nextOrder, forecast, beside, meters, dist, ymd, day, norm };
+  return { mapUrl, parseShare, W, K, V, AMT, WAIT, COZY, BAND, bandOf, when, s3, upgrade, clamp, part, fmt, history, visitsOf, eatsOf, menuRank, shopRank, nextOrder, forecast, beside, meters, dist, ymd, day, norm };
 })();
 if (typeof module !== 'undefined') module.exports = Calc;

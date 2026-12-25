@@ -1,4 +1,4 @@
-:root{color-scheme:light;--ink:#111;--sub:#4a4a46;--line:#aaa;--alt:#f3f3ef;--taste:#0f4c81;--after:#c4520a;--wait:#ffe45c;--v0:#14603a;--v1:#9a4b00;--v2:#a01a1a;--nav:58px}
+:root{color-scheme:light;--ink:#111;--sub:#4a4a46;--line:#aaa;--alt:#f3f3ef;--taste:#0f4c81;--price:#c4520a;--amt:#3f8f5a;--wait:#ffe45c;--v0:#14603a;--v1:#9a4b00;--v2:#a01a1a;--nav:58px}
 *{box-sizing:border-box;min-width:0}
 html{background:#dcdcd6;-webkit-text-size-adjust:100%}
 body{margin:0 auto;max-width:520px;min-height:100dvh;background:#fff;color:var(--ink);font:16px/1.5 "Zen Kaku Gothic New","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",sans-serif;overflow-wrap:anywhere}
@@ -24,7 +24,7 @@ h2 span{float:right;font:500 14px/2 "Zen Kaku Gothic New",sans-serif}
 .pad{padding:12px 16px}
 .empty{padding:40px 24px;text-align:center}
 
-/* 後味がまだ・控えの知らせ */
+/* 知らせの札 */
 .wait{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;background:var(--wait);padding:7px 16px;min-height:56px;text-align:left;text-decoration:none;border-bottom:1px solid var(--ink);line-height:1.35}
 .wait b{display:block}.wait small{color:#33300f}.wait>b{flex:none;border:2px solid;padding:7px 12px}
 
@@ -39,7 +39,7 @@ h2 span{float:right;font:500 14px/2 "Zen Kaku Gothic New",sans-serif}
 
 /* 番付の行 */
 .lg{display:flex;gap:14px;padding:9px 16px 3px;font-size:13.5px;font-weight:700}
-.lg i{display:inline-block;width:18px;height:11px;margin-right:5px;background:var(--taste)}.lg span+span i{background:var(--after)}
+.lg i{display:inline-block;width:18px;height:11px;margin-right:5px;background:var(--taste)}.lg span:nth-child(2) i{background:var(--price)}.lg span:nth-child(3) i{background:var(--amt)}
 .ln{display:grid;grid-template-columns:minmax(0,1fr) 92px 50px;gap:9px;align-items:center;padding:8px 16px;border-bottom:1px solid var(--line);width:100%;min-height:60px;text-align:left;text-decoration:none}
 li:nth-child(even)>.ln{background:var(--alt)}
 .ln b{display:block;font-size:18px;line-height:1.3}
@@ -49,10 +49,8 @@ li:nth-child(even)>.ln{background:var(--alt)}
 .ln.r>.num:first-child{text-align:left}
 li:first-child>.ln.r b{font-size:23px}li:nth-child(2)>.ln.r b{font-size:20px}
 .ln.off{opacity:.62}
-.two{display:grid;gap:3px}
-.two div{height:15px;background:#ddd;position:relative}
-.two i{position:absolute;inset:0 auto 0 0;background:var(--taste)}.two div+div i{background:var(--after)}
-.two .no{background:repeating-linear-gradient(90deg,#c9c9c4 0 5px,#eee 5px 10px)}
+.bars{display:grid;gap:3px}
+.bars i{height:9px;background:linear-gradient(var(--c,var(--taste)) 0 0) 0/var(--w) 100% no-repeat #ddd}.bars i:nth-child(2){--c:var(--price)}.bars i:nth-child(3){--c:var(--amt)}
 .v{font-weight:700;font-size:14px;white-space:nowrap}.v0{color:var(--v0)}.v1{color:var(--v1)}.v2{color:var(--v2)}
 .tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}
 .tags span{border:1px solid;padding:0 7px;font-size:14px;font-weight:700}
@@ -75,6 +73,7 @@ li:first-child>.ln.r b{font-size:23px}li:nth-child(2)>.ln.r b{font-size:20px}
 .fld small{font-weight:500}
 input[type=text],input[type=search],input[type=date],textarea{display:block;width:100%;min-height:48px;margin-top:4px;padding:8px 12px;border:2px solid var(--ink);border-radius:0;background:#fff;font-size:17px;-webkit-appearance:none;appearance:none}
 textarea{min-height:84px}
+select{display:block;width:100%;min-height:48px;margin-top:4px;padding:8px 12px;border:2px solid var(--ink);border-radius:0;background:#fff;font-size:17px}
 .chk{display:flex;align-items:center;gap:10px;min-height:48px;margin-top:8px;font-weight:700}
 .chk input{width:24px;height:24px;accent-color:var(--ink);flex:none}
 
@@ -83,18 +82,23 @@ textarea{min-height:84px}
 .sum{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 16px 4px}
 .sum .num{font-size:50px;line-height:1}
 .sum b:last-child{text-align:right;line-height:1.3}
-.fds{flex:1;display:grid;grid-template-columns:repeat(5,1fr);gap:7px;padding:4px 12px 8px;min-height:310px}
+.fds{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:6px 16px 4px;height:300px}
 .fd{display:flex;flex-direction:column;text-align:center;font-weight:700;--c:var(--taste)}
-.fd.af{--c:var(--after)}
-.fd .k{height:34px;display:grid;place-items:center;font-size:13.5px;line-height:1.2}
+.fd.f1{--c:var(--price)}.fd.f2{--c:var(--amt)}
+.fd .k{font-size:16px;line-height:1.3}
 .fd .num{font-size:31px;line-height:1.05}
 .fd button{min-height:44px;font-size:22px;background:#e6e6e0;line-height:1}
-.fd .tr{flex:1;margin:3px 0;min-height:110px;background:#ecece6;position:relative;touch-action:none;cursor:ns-resize;user-select:none;-webkit-user-select:none}
+.fd .tr{flex:1;margin:3px 0;min-height:90px;background:#ecece6;position:relative;touch-action:none;cursor:ns-resize;user-select:none;-webkit-user-select:none}
 .fd .tr i{position:absolute;inset:auto 0 0 0;background:var(--c);border-top:12px solid var(--ink);min-height:12px}
-.fd.no .tr i{background:#bdbdb7;border-color:#85857f}
 .fd .tr::after{content:"";position:absolute;inset:50% 0 auto 0;border-top:2px dashed #fff;mix-blend-mode:difference;pointer-events:none}
 .fd small{font-size:13px;line-height:1.7}
-.ft{flex:none;padding:4px 12px 10px;display:grid;gap:8px}
+.ft{position:sticky;bottom:calc(var(--nav) + env(safe-area-inset-bottom));background:#fff;border-top:2px solid var(--ink);padding:8px 16px;z-index:3}
+.qs{padding:0 16px 14px}.qs h2{padding:22px 0 5px}
+.q{margin-top:12px}.q>p{font-weight:700;margin-bottom:5px}.q .vd{margin-top:0}
+.seg{display:grid;grid-template-columns:repeat(var(--n),1fr);gap:6px}
+.seg button{min-height:46px;border:1px solid var(--ink);font-weight:700;font-size:14.5px;line-height:1.2}
+.seg .on{background:var(--ink);color:#fff}
+.sum b:last-child small{font-weight:500}
 .opt{display:flex;gap:8px;align-items:center}
 .opt input[type=text]{margin:0;min-height:44px;flex:1;width:auto}
 .opt label.ph{position:relative;flex:none;min-height:44px;display:flex;align-items:center;gap:7px;border:2px solid;padding:0 12px;font-weight:700;cursor:pointer}
@@ -111,28 +115,22 @@ textarea{min-height:84px}
 .was{display:flex;align-items:center;gap:7px;padding:4px 16px 0;font-size:13px}
 .was u{width:26px;height:4px;background:#ffd21f;border-block:1px solid var(--ink)}
 
-/* 後味の入力 */
-.aft{display:grid;grid-template-columns:92px minmax(0,1fr);gap:16px;padding:10px 16px}
-.aft .fd .tr{min-height:180px}
-.aft .chips button{padding:0 10px}
+/* 食べた品 */
 .it{border-top:2px solid var(--ink);padding:12px 16px}
 .it h3{font:800 19px/1.3 "Shippori Mincho B1","Yu Mincho","Noto Serif JP",serif;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .vd{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:8px}
 .vd button{min-height:48px;border:2px solid var(--ink);font-weight:700;font-size:15px}
 .vd .on:nth-child(1){background:var(--v0);border-color:var(--v0);color:#fff}.vd .on:nth-child(2){background:var(--v1);border-color:var(--v1);color:#fff}.vd .on:nth-child(3){background:var(--v2);border-color:var(--v2);color:#fff}
-.stp{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;font-weight:700}
-.stp span:last-child{display:flex;align-items:center;gap:6px}
-.stp .num{font-size:28px;min-width:46px;text-align:center}
-.stp button{width:48px;min-height:44px;background:#e6e6e0;font-size:22px;font-weight:700}
 
 /* 品と来店 */
 .five{display:grid;gap:5px;padding:10px 16px}
 .five div{display:grid;grid-template-columns:6em minmax(0,1fr) 40px;gap:9px;align-items:center;font-size:15px}
 .five span:nth-child(2){height:15px;background:#ddd}
-.five i{display:block;height:100%;background:var(--taste)}.five div:nth-child(2) i{background:var(--after)}
+.five i{display:block;height:100%;background:var(--taste)}.five div:nth-child(2) i{background:var(--price)}.five div:nth-child(3) i{background:var(--amt)}
 .five .num{font-size:21px;line-height:1;text-align:right}
 .say{font-size:19px;font-weight:700;line-height:1.45}
 .shot{display:block;width:100%;max-height:300px;object-fit:cover;margin-top:10px}
+.meta{display:flex;flex-wrap:wrap;gap:4px 22px;padding:12px 16px 0}.meta p{display:flex;align-items:baseline;gap:7px}.meta b{font-size:18px}
 .never{background:var(--v2);color:#fff;font-weight:700;padding:10px 16px}
 .tot{display:flex;justify-content:space-between;align-items:end;padding:12px 16px 2px;gap:12px}
 .tot .num{font-size:62px;line-height:.9}
@@ -147,4 +145,4 @@ textarea{min-height:84px}
 dialog{border:3px solid var(--ink);padding:18px;width:min(92vw,460px);max-height:88dvh;color:var(--ink);background:#fff}
 dialog::backdrop{background:#000a}
 dialog h2{padding:0 0 6px}dialog .two-b{margin-top:18px}
-@media(max-width:350px){.ln,.ln.r{column-gap:6px}.ln{grid-template-columns:minmax(0,1fr) 70px 44px}.ln.r{grid-template-columns:20px minmax(0,1fr) 70px 44px}.fds{gap:4px;padding-inline:8px}}
+@media(max-width:350px){.seg button,.vd button{font-size:12.5px}.ln,.ln.r{column-gap:6px}.ln{grid-template-columns:minmax(0,1fr) 70px 44px}.ln.r{grid-template-columns:20px minmax(0,1fr) 70px 44px}.fds{gap:4px;padding-inline:8px}}
