@@ -7,10 +7,11 @@ const uid = () => crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(
 const read = (k, d) => { try { return JSON.parse(localStorage.getItem(NAME + '.' + k)) ?? d; } catch { return d; } };
 const keep = (k, v) => { try { v == null ? localStorage.removeItem(NAME + '.' + k) : localStorage.setItem(NAME + '.' + k, JSON.stringify(v)); } catch { /* 保存できなくても画面は動かす */ } };
 const GENRES = ['ラーメン', '定食', 'カレー', '寿司', '焼肉', '中華', 'そば・うどん', 'イタリアン', '居酒屋', 'カフェ'];
+const DGENRES = [...GENRES, '一品・サイド', '丼もの', '甘いもの'];      // 品だけに出すジャンル
 const TAGS = ['すっきり', '余韻が良い', '脂が残る', '塩気が残る', 'のどが渇く', '胃が重い', 'においが残る', '辛さが残る'];
 const NEAR = 150;
 
-const P = Object.assign({ geo: false, sort: 'new', tags: [], backup: null }, read('pref', {}));
+const P = Object.assign({ geo: null, note: null, here: false, sort: 'new', tags: [], backup: null }, read('pref', {}));
 const pref = o => { Object.assign(P, o); keep('pref', P); };
 let pos = null, q = '';
 let R = read('draft', null);        // 記録の書きかけ
@@ -122,7 +123,7 @@ const gone = () => hd('見つかりません') + `<div class="empty"><p>この�
 
 /* ---------- 記録する ---------- */
 const saveR = () => keep('draft', R);
-const newR = o => { R = { shopId: null, shop: null, date: C.ymd(), visitId: null, eats: [], cur: 0, ...o }; saveR(); };
+const newR = o => { R = { shopId: null, shop: null, date: C.ymd(), visitId: null, eats: [], cur: 0, at: Date.now(), here: P.here, pos: null, ...o }; saveR(); };
 const blank = o => ({ id: uid(), dishId: null, name: '', genre: '', s: [5, null, 5, 5, 5], price: null, photoId: null, ...o });
 // どちらかの名前がもう一方を含む（「ひなた」と「麺処ひなた」）
 const alike = (a, b) => { a = C.norm(a); b = C.norm(b); return !!a && !!b && (a.includes(b) || b.includes(a)); };
@@ -132,7 +133,7 @@ function chooseList() {
     .sort((a, b) => (shopD(a) - shopD(b)) || (C.visitsOf(db, b.id)[0]?.at || 0) - (C.visitsOf(db, a.id)[0]?.at || 0)).slice(0, 30);
   return l.length ? `<h2>${n ? '記録のある店' : pos ? '近い店' : '最近の店'}</h2><ul>${l.map(s => `<li><button class="ln" style="grid-template-columns:minmax(0,1fr) auto" data-do="pickShop" data-v="${esc(s.id)}"><span><b>${esc(s.name)}</b><small>${esc(s.genre)}</small></span><span>${shopD(s) < Infinity ? C.dist(shopD(s)) : ''}</span></button></li>`).join('')}</ul>` : '';
 }
-const gChips = (cur, act) => `<div class="chips" style="margin-top:6px">${[...new Set([...genres(), ...GENRES])].map(g => `<button type="button" data-do="${act}" data-v="${esc(g)}" class="${g === cur ? 'on' : ''}" aria-pressed="${g === cur}">${esc(g)}</button>`).join('')}</div>`;
+const gChips = (cur, act, list = GENRES) => `<div class="chips" style="margin-top:6px">${[...new Set([...genres(), ...list])].map(g => `<button type="button" data-do="${act}" data-v="${esc(g)}" class="${g === cur ? 'on' : ''}" aria-pressed="${g === cur}">${esc(g)}</button>`).join('')}</div>`;
 function recShop() {
   if (!R) newR();
   if (R.eats.length && rShop()) return hd('書きかけがあります') + `<div class="pad"><p class="say">${esc(rShop().name)}</p><p>${C.day(R.date)}　${esc(R.eats.map(e => e.name).join('、'))}</p><p style="margin:8px 0 18px">${R.visitId ? '前の記録を直している途中です。捨てても、元の記録は残ります。' : 'まだ保存していません。'}${inc ? `<br>捨てると、マップから届いた「${esc(inc.name || inc.raw)}」の記録を始めます。` : ''}</p><a class="big" href="#/rec/score">続きを書く</a><button class="sub" style="margin-top:8px" data-do="dropR">捨てて新しく記録する</button></div>`;
@@ -141,7 +142,7 @@ function recShop() {
 function newShop() {
   const n = (R.q || '').trim(); if (!n) return '';
   return `<p class="fld">ジャンル</p>${gChips(R.ng, 'ng')}<input type="text" id="ngt" placeholder="ほかのジャンル" aria-label="ほかのジャンル" value="${esc(R.ngt || '')}" maxlength="20">
-  <label class="chk"><input type="checkbox" id="nh" ${R.nh ? 'checked' : ''}>いま店にいる（場所を覚える）</label><button class="big" data-do="makeShop" style="margin-top:8px">「${esc(n)}」を新しい店にする</button>`;
+  <button class="big" data-do="makeShop" style="margin-top:12px">「${esc(n)}」を新しい店にする</button>`;
 }
 function recDish() {
   const s = R && rShop(); if (!s) return swap('rec/shop'), '';
@@ -149,20 +150,35 @@ function recDish() {
   const ds = R.shopId ? [...db.dishes.values()].filter(d => d.shopId === R.shopId && !used.has(d.id)).map(d => ({ d, h: C.history(db, d.id) })).filter(x => x.h.length).sort((a, b) => b.h[0].visit.at - a.h[0].visit.at) : [];
   return back(R.eats.length ? 'rec/score' : 'rec/shop', R.eats.length ? '採点に戻る' : '店を選び直す') + hd('なにを食べた？', esc(s.name))
     + (ds.length ? `<h2 style="padding-top:12px">前に食べた品</h2><ul>${ds.map(({ d, h }) => `<li><button class="ln" data-do="pickDish" data-v="${esc(d.id)}"><span><b>${esc(d.name)}</b>${h[0].eat.say ? `<small>${esc(h[0].eat.say)}</small>` : ''}${vd(h[0].eat.v)}</span>${two(h[0].eat.s)}<span class="num">${pt(h[0].eat.s)}</span></button></li>`).join('')}</ul>` : '')
-    + `<div class="pad"><label class="fld" for="dn" style="margin-top:4px">${ds.length ? '新しい品の名前' : '品の名前'}</label><input type="text" id="dn" maxlength="60" autocomplete="off" enterkeyhint="done" value="${esc(R.dn || '')}"><p class="fld">ジャンル <small>順位はこの単位で付きます</small></p>${gChips(R.dg || s.genre, 'dg')}<button class="big" data-do="makeDish" style="margin-top:16px">この品を採点する</button></div>`;
+    + `<div class="pad"><label class="fld" for="dn" style="margin-top:4px">${ds.length ? '新しい品の名前' : '品の名前'}</label><input type="text" id="dn" maxlength="60" autocomplete="off" enterkeyhint="done" value="${esc(R.dn || '')}"><p class="fld">ジャンル <small>順位はこの単位で付きます</small></p>${gChips(R.dgt ? '' : R.dg || s.genre, 'dg', DGENRES)}<input type="text" id="dgt" placeholder="ほかのジャンル（例: 餃子）" aria-label="ほかのジャンル" value="${esc(R.dgt || '')}" maxlength="20"><button class="big" data-do="makeDish" style="margin-top:16px">この品を採点する</button></div>`;
 }
-const fader = (id, i, x) => `<div class="fd ${i === 1 ? 'af' : ''} ${x == null ? 'no' : ''}" data-f="${id}"><span class="k"><span>${C.K[i].replace('・', '・<br>')}</span></span><span class="num">${x == null ? '—' : C.fmt(x)}</span><button data-do="nud" data-v="${id}|0.5" aria-label="${C.K[i]}を0.5上げる">＋</button><div class="tr" role="slider" tabindex="0" aria-label="${C.K[i]}" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="10" aria-valuenow="${x ?? 5}" aria-valuetext="${x == null ? 'あとで' : C.fmt(x) + ' ' + C.word(x)}"><i style="height:${(x ?? 5) * 10}%"></i></div><button data-do="nud" data-v="${id}|-0.5" aria-label="${C.K[i]}を0.5下げる">−</button><small>${C.W[i] * 10}点分</small></div>`;
+// まだ場所を覚えていない店を、その場で記録しているときだけ聞く（家であとから付けると、家の場所になるため）
+const askPos = () => !R.visitId && rShop()?.lat == null && R.date === C.ymd() && Date.now() - (R.at || 0) < 72e5;
+let job = null, jobR = null;        // 場所を調べている途中と、その相手の記録
+function findPos() {
+  const me = R; if (me === jobR || me.pos) return; jobR = me;
+  const j = job = herePos().then(p => { if (job === j) job = null; if (R === me) { if (p) { R.pos = p; saveR(); } if ($('#nhs')) $('#nhs').textContent = p ? '分かりました' : '調べられませんでした'; } return p; });
+}
+const fader = (id, i, x, was = null) => `<div class="fd ${i === 1 ? 'af' : ''} ${x == null ? 'no' : ''}" data-f="${id}"><span class="k"><span>${C.K[i].replace('・', '・<br>')}</span></span><span class="num">${x == null ? '—' : C.fmt(x)}</span><button data-do="nud" data-v="${id}|0.5" aria-label="${C.K[i]}を0.5上げる">＋</button><div class="tr" role="slider" tabindex="0" aria-label="${C.K[i]}" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="10" aria-valuenow="${x ?? 5}" aria-valuetext="${x == null ? 'あとで' : C.fmt(x) + ' ' + C.word(x)}"><i style="height:${(x ?? 5) * 10}%"></i>${was == null ? '' : `<u style="bottom:${was * 10}%" title="前回 ${C.fmt(was)}"></u>`}</div><button data-do="nud" data-v="${id}|-0.5" aria-label="${C.K[i]}を0.5下げる">−</button><small>${C.W[i] * 10}点分</small></div>`;
 function sumR() {
   const e = R.eats[R.cur], f = C.forecast(db, e.s, e.genre, e.dishId);
   return `<span><b class="num">${C.fmt(f.pt)}</b> ${f.max === 100 ? '点' : '／70点'}</span><b>${f.max === 70 && f.hi !== f.lo ? '後味しだいで<br>' : ''}${esc(e.genre)} ${f.hi === f.lo ? f.hi : f.hi + '〜' + f.lo}位</b>`;
 }
+// 点がすぐ上とすぐ下の品
+function besideR() {
+  const e = R.eats[R.cur], b = C.beside(db, e.s, e.genre, e.dishId), f = (t, x) => x ? `<span><small>${t}</small><b>${esc(x.name)}</b><small>${esc(x.shop)}</small><em class="num">${C.fmt(x.pt)}</em></span>` : `<span><small>${t}</small><b>なし</b></span>`;
+  return b.up || b.down ? f('上', b.up) + f('下', b.down) : '';
+}
+// その日より前で、いちばん新しい記録
+const wasOf = (dishId, but, date) => dishId ? C.history(db, dishId).find(h => h.visit.id !== but && h.visit.date <= date) : null;
 function recScore() {
   const s = R && rShop(); if (!s || !R.eats.length) return swap('rec/shop'), '';
-  const e = R.eats[R.cur] || R.eats[R.cur = 0];
+  const e = R.eats[R.cur] || R.eats[R.cur = 0], w = wasOf(e.dishId, R.visitId, R.date), ask = askPos();
+  if (ask && R.here) findPos();
   return `<div class="scr">${hd(e.name, esc(s.name))}
   ${R.eats.length > 1 ? `<div class="chips one" style="padding-top:8px">${R.eats.map((x, i) => `<button data-do="cur" data-v="${i}" class="${i === R.cur ? 'on' : ''}" aria-pressed="${i === R.cur}">${esc(x.name)}</button>`).join('')}</div>` : ''}
-  <div class="sum" id="sum">${sumR()}</div><div class="fds">${C.K.map((_, i) => fader('r' + i, i, e.s[i])).join('')}</div>
-  <div class="ft"><div class="opt"><input type="text" id="price" inputmode="numeric" placeholder="値段（円）" aria-label="値段（円）" value="${e.price ?? ''}" maxlength="7"><label class="ph">${e.photoId ? `<img data-ph="${esc(e.photoId)}" alt="">写真を替える` : '写真'}<input type="file" id="file" accept="image/*" class="vh"></label><button class="txt" data-do="more">日付など</button></div>
+  <div class="sum" id="sum">${sumR()}</div><div class="nb" id="nb">${besideR()}</div>${w ? `<p class="was"><u></u>前回（${C.day(w.visit.date)}）の点</p>` : ''}<div class="fds">${C.K.map((_, i) => fader('r' + i, i, e.s[i], w?.eat.s[i])).join('')}</div>
+  <div class="ft">${ask ? `<label class="chk" style="margin:0;min-height:44px"><input type="checkbox" id="nh" ${R.here ? 'checked' : ''}><span>いま店にいる（場所を覚える） <small id="nhs">${!R.here ? '' : R.pos ? '分かりました' : job ? '調べています' : '調べられませんでした'}</small></span></label>` : ''}<div class="opt"><input type="text" id="price" inputmode="numeric" placeholder="値段（円）" aria-label="値段（円）" value="${e.price ?? ''}" maxlength="7"><label class="ph">${e.photoId ? `<img data-ph="${esc(e.photoId)}" alt="">写真を替える` : '写真'}<input type="file" id="file" accept="image/*" class="vh"></label><button class="txt" data-do="more">日付など</button></div>
   <div class="two-b"><button class="sub" data-do="addDish">もう1品</button><button class="big" data-do="saveR">保存する</button></div></div></div>`;
 }
 
@@ -178,9 +194,9 @@ const stp = (t, x, k) => `<div class="stp"><span>${t}</span><span><button data-d
 function after(id) {
   const v = db.visits.get(id); if (!v) return gone();
   if (F?.id !== id) openF(v);
-  const many = F.eats.length > 1;
+  const many = F.eats.length > 1, w = many ? null : wasOf(db.eats.get(F.eats[0].id).dishId, id, v.date), wa = w?.eat.s[1];
   return hd('後味は？', esc(db.shops.get(v.shopId).name))
-    + `<div class="aft">${fader('a1', 1, F.s)}<div><p class="say" id="aw">${C.word(F.s)}</p><div style="margin-top:8px">${tagBtns(F.tags, 'all')}</div></div></div>
+    + `<div class="aft">${fader('a1', 1, F.s, wa)}<div><p class="say" id="aw">${C.word(F.s)}</p>${wa == null ? '' : `<p class="was" style="padding:0"><u></u>前回（${C.day(w.visit.date)}）の点</p>`}<div style="margin-top:8px">${tagBtns(F.tags, 'all')}</div></div></div>
   <div class="pad" style="padding-top:0"><label class="fld" for="asay" style="margin-top:0">ひとこと <small>次に来た自分へ</small></label><input type="text" id="asay" value="${esc(F.say)}" maxlength="60" placeholder="例: うまいが、夕方までのどが渇いた"></div>`
     + F.eats.map((x, i) => { const e = db.eats.get(x.id);
       return `<section class="it"><h3><span>${esc(dishN(e))}</span><span id="m${i}">${mixT(x)}</span></h3><div class="vd" role="group" aria-label="次の判断">${C.V.map((t, n) => `<button data-do="fv" data-v="${i}|${n}" class="${x.v === n ? 'on' : ''}" aria-pressed="${x.v === n}">${t}</button>`).join('')}</div>${stp('味を直す', x.a, i + '|a')}
@@ -205,7 +221,8 @@ function rank() {
 /* ---------- 設定 ---------- */
 function set() {
   return hd('設定') + `<h2>控え</h2><div class="pad"><p>記録は<b>このスマホの中だけ</b>にあります。機種変更や故障に備えて、控えのファイルをときどき書き出してください。</p><p style="margin:8px 0 12px">最後に書き出した日: <b>${P.backup ? C.day(C.ymd(new Date(P.backup))) : 'まだ'}</b></p><button class="big" data-do="dump">控えを書き出す</button><label class="sub" style="margin-top:8px;cursor:pointer">控えを読み込む<input type="file" id="load" accept=".json,application/json" class="vh"></label></div>
-  <h2>場所</h2><div class="pad"><label class="chk" style="margin:0"><input type="checkbox" id="geo" ${P.geo ? 'checked' : ''}>近くの店を一番上に出す</label><p><small>距離はスマホの中で計算し、場所をどこにも送りません。店の側に場所を覚えさせておく必要があります。</small></p></div>
+  <h2>後味の通知</h2><div class="pad">${canNote ? `<label class="chk" style="margin:0"><input type="checkbox" id="note" ${P.note && Notification.permission === 'granted' ? 'checked' : ''}>後味を入れるまで通知欄に残す</label><p><small>音は鳴りません。通知を払って消しても、後味待ちの札は「店」の画面に残ります。</small></p>` : '<p>このブラウザでは通知を出せません。</p>'}</div>
+  <h2>場所</h2><div class="pad"><label class="chk" style="margin:0"><input type="checkbox" id="geo" ${P.geo ? 'checked' : ''}>近くの店を一番上に出す</label><p><small>距離はスマホの中で計算し、場所をどこにも送りません。店の場所は、採点の画面で「いま店にいる」に印を付けると覚えます。</small></p></div>
   <h2>Googleマップ</h2><div class="pad"><p>マップで店を開き、「共有」から「あとあじ帳」を選ぶと、店の名前が入ります。記録のある店なら、前回の記録が開きます。</p><p><small>Androidで、ホーム画面に追加したときに使えます。点やひとことはGoogleに送りません。</small></p></div>
   <h2>採点の決まり</h2><div class="pad"><p>${C.K.map((k, i) => `${k}${C.W[i] * 10}点`).join('、')}で、合わせて100点です。</p><p style="margin-top:6px">3＝不満、5＝ふつう、7＝また食べたい、9＝忘れられない。全部「ふつう」なら50点です。50点は悪い点ではありません。</p><p style="margin-top:6px">同じ品を何度も食べたら、一番新しい点を順位に使います。店の順位は、一番点の高い品で決まります。</p></div>
   ${P.tags.length ? `<h2>足した言葉</h2><div class="pad chips">${P.tags.map(t => `<button data-do="delTag" data-v="${esc(t)}" aria-label="${esc(t)}を消す">${esc(t)}　消す</button>`).join('')}</div>` : ''}
@@ -234,16 +251,40 @@ function locate(tell) {
     if (document.activeElement?.matches('input[type=text],input[type=search]')) { if ($('#list')) $('#list').innerHTML = shopList(); if ($('#rl')) $('#rl').innerHTML = chooseList(); if ($('#here')) $('#here').innerHTML = here(); } else if (/^#?\/?$|^#\/rec\/shop/.test(location.hash)) render();
   }, () => tell && toast('場所を調べられませんでした。ブラウザの設定で許可してください'), { maximumAge: 60000, timeout: 10000, enableHighAccuracy: true });
 }
-const herePos = () => new Promise(ok => DEMO ? ok({ lat: 35.0004, lng: 139 }) : navigator.geolocation ? navigator.geolocation.getCurrentPosition(p => ok({ lat: p.coords.latitude, lng: p.coords.longitude }), () => ok(null), { maximumAge: 30000, timeout: 10000, enableHighAccuracy: true }) : ok(null));
+const herePos = () => new Promise(ok => DEMO ? ok({ lat: 35.0004, lng: 139 }) : navigator.geolocation ? navigator.geolocation.getCurrentPosition(p => ok(p.coords.accuracy > 200 ? null : { lat: p.coords.latitude, lng: p.coords.longitude }), () => ok(null), { maximumAge: 30000, timeout: 10000, enableHighAccuracy: true }) : ok(null));
 
 /* ---------- 小窓 ---------- */
-function dialog(html, ok, cls = '') {
+function dialog(html, ok, cls = '', no = 'もどる') {
   const d = $('#dlg');
-  d.innerHTML = `<form method="dialog">${html}<div class="two-b"><button class="sub" value="" formnovalidate>もどる</button><button class="big" value="ok" ${cls}>${ok}</button></div></form>`;
+  d.innerHTML = `<form method="dialog">${html}<div class="two-b"><button class="sub" value="" formnovalidate>${no}</button><button class="big" value="ok" ${cls}>${ok}</button></div></form>`;
   d.returnValue = ''; d.showModal();
   return new Promise(r => d.addEventListener('close', () => { const f = d.returnValue === 'ok' ? new FormData(d.querySelector('form')) : null; r(f); }, { once: true }));
 }
 const DANGER = 'style="background:#a01a1a"';
+
+/* ---------- 「後味がまだ」の通知 ---------- */
+const canNote = 'Notification' in window && 'serviceWorker' in navigator, NTAG = NAME + '-after';
+// 後味待ちが残っていれば通知を出し（出ている物は数を直し）、なくなれば消す。店名は画面を見られてもよいように出さない
+async function note(show = false) {
+  if (!canNote || Notification.permission !== 'granted') return;
+  try {
+    const sw = await navigator.serviceWorker.getRegistration(); if (!sw?.active) return;
+    const on = await sw.getNotifications({ tag: NTAG }), l = [...db.visits.values()].filter(v => v.after === 'yet');
+    if (!l.length || !P.note) return on.forEach(n => n.close());
+    if (show || on.length) await sw.showNotification(l.length > 1 ? `後味がまだです（${l.length}件）` : '後味がまだです', { tag: NTAG, silent: true, icon: 'icon-192.png', body: '押すと入力の画面が開きます', data: { demo: DEMO, go: l.length > 1 ? '' : 'after/' + l[0].id } });
+  } catch { /* 通知が出せなくても、ホームの札は残る */ }
+}
+async function allowNote() {
+  const ok = Notification.permission === 'granted' || await Notification.requestPermission() === 'granted';
+  pref({ note: ok }); toast(ok ? '後味を入れるまで、通知欄に残します' : 'スマホの設定で、通知が止められています'); return ok;
+}
+// 初めて「後味はあとで」で保存したときに1回だけ聞く
+async function askNote() {
+  if (!canNote || P.note != null || Notification.permission === 'denied') return;
+  const f = await dialog('<h2>後味の入れ忘れを防ぎますか</h2><p>後味を入れるまで、スマホの通知欄に「後味がまだです」と残します。音は鳴りません。店の名前は出しません。</p>', '残す', '', 'いらない');
+  f ? await allowNote() : pref({ note: false });
+}
+navigator.serviceWorker?.addEventListener('message', e => { if (typeof e.data?.go === 'string') go(e.data.go); });
 
 /* ---------- Googleマップの共有 ---------- */
 const putInc = x => { inc = x; keep('share', x); };
@@ -273,17 +314,16 @@ const DO = {
   async makeShop() {
     const name = R.q.trim(), genre = (R.ngt || '').trim() || R.ng; if (!genre) return toast('ジャンルを選んでください');
     const old = [...db.shops.values()].find(s => C.norm(s.name) === C.norm(name)); if (old) { toast('同じ名前の店があるので、そこに記録します'); const m = R.map; newR({ shopId: old.id }); go('rec/dish'); return addMap(old, m); }
-    let p = null; if (R.nh) { toast('場所を調べています'); p = await herePos(); toast(p ? '場所を覚えました' : '場所は分かりませんでした。あとで店のページから付けられます'); }
-    newR({ shop: { name, genre, ...(R.map ? { map: R.map } : {}), ...(p || {}) } }); go('rec/dish');
+    newR({ shop: { name, genre, ...(R.map ? { map: R.map } : {}) } }); go('rec/dish');
   },
-  dg(v) { R.dg = v; saveR(); render(); },
-  addE(e) { R.eats.push(e); R.cur = R.eats.length - 1; R.dn = ''; R.dg = null; saveR(); swap('rec/score'); },
-  pickDish(v) { const d = db.dishes.get(v); DO.addE(blank({ dishId: v, name: d.name, genre: d.genre, price: C.history(db, v)[0]?.eat.price ?? null })); },
+  dg(v) { R.dg = v; R.dgt = ''; saveR(); render(); },
+  addE(e) { R.eats.push(e); R.cur = R.eats.length - 1; R.dn = ''; R.dg = null; R.dgt = ''; saveR(); swap('rec/score'); },
+  pickDish(v) { const d = db.dishes.get(v); DO.addE(blank({ dishId: v, name: d.name, genre: d.genre, price: C.history(db, v)[0]?.eat.price ?? null, v: C.history(db, v)[0]?.eat.v ?? null })); },
   makeDish() {
     const name = (R.dn || '').trim(); if (!name) { toast('品の名前を入れてください'); return $('#dn').focus(); }
     const old = R.shopId && [...db.dishes.values()].find(d => d.shopId === R.shopId && C.norm(d.name) === C.norm(name));
     if (R.eats.some(e => C.norm(e.name) === C.norm(name))) return toast('その品はもう入っています');
-    old ? DO.pickDish(old.id) : DO.addE(blank({ name, genre: R.dg || rShop().genre }));
+    old ? DO.pickDish(old.id) : DO.addE(blank({ name, genre: (R.dgt || '').trim() || R.dg || rShop().genre }));
   },
   cur(v) { R.cur = +v; saveR(); render(); },
   addDish() { go('rec/dish'); },
@@ -298,7 +338,8 @@ const DO = {
   },
   async saveR(_, b) {
     b.disabled = true; const ops = [], old = R.visitId && db.visits.get(R.visitId), now = Date.now();
-    let sid = R.shopId; if (!sid) { sid = uid(); ops.push(['shops', 'put', { id: sid, memo: '', never: false, at: now, ...R.shop }]); }
+    const late = askPos() && R.here && !R.pos ? job : null, p = askPos() && R.here ? R.pos : null;
+    let sid = R.shopId; if (sid && p) ops.push(['shops', 'put', { ...db.shops.get(sid), ...p, mod: now }]); if (!sid) { sid = uid(); ops.push(['shops', 'put', { id: sid, memo: '', never: false, at: now, ...R.shop, ...(p || {}) }]); }
     const full = R.eats.every(e => C.full(e.s)), vid = R.visitId || uid();
     // 来店全体の後味。これと違う点の品は「この品だけ変える」扱いにして、あとで上書きされないようにする
     const a = R.eats.length > 1 && old?.a != null ? old.a : R.eats.find(e => e.s[1] != null)?.s[1] ?? null;
@@ -306,12 +347,19 @@ const DO = {
     for (const e of R.eats) {
       let did = e.dishId; if (!did) { did = uid(); ops.push(['dishes', 'put', { id: did, shopId: sid, name: e.name, genre: e.genre, at: now }]); }
       const o = db.eats.get(e.id);
-      ops.push(['eats', 'put', { tags: old?.tags || [], say: old?.say || '', v: null, ...o, own: R.eats.length > 1 && (!!o?.own || (e.s[1] != null && e.s[1] !== a)), id: e.id, visitId: vid, dishId: did, s: e.s, price: e.price, photoId: e.photoId, mod: now }]);
+      ops.push(['eats', 'put', { tags: old?.tags || [], say: old?.say || '', v: e.v ?? null, ...o, own: R.eats.length > 1 && (!!o?.own || (e.s[1] != null && e.s[1] !== a)), id: e.id, visitId: vid, dishId: did, s: e.s, price: e.price, photoId: e.photoId, mod: now }]);
     }
-    if (old) for (const e of C.eatsOf(db, vid)) if (!R.eats.some(x => x.id === e.id)) ops.push(['eats', 'del', e.id]);
+    if (old) for (const e of C.eatsOf(db, vid)) if (!R.eats.some(x => x.id === e.id)) {
+      ops.push(['eats', 'del', e.id]); if (C.history(db, e.dishId).length === 1 && !R.eats.some(x => x.dishId === e.dishId)) ops.push(['dishes', 'del', e.dishId]);
+    }
     try { await Store.write(ops); } catch (x) { b.disabled = false; return toast('保存できませんでした。空き容量を確かめてください'); }
     const first = !old && full; await sweep(old); R = null; saveR(); navigator.storage?.persist?.();
+    if (p && P.geo == null) { pref({ geo: true }); pos = p; }
+    // 場所が分かる前に保存したら、分かりしだい店に付ける
+    late?.then(async x => { const s = db.shops.get(sid); if (x && s && s.lat == null) { await Store.write([['shops', 'put', { ...s, ...x, mod: Date.now() }]]); if (P.geo == null) pref({ geo: true }); } });
     if (old) { toast('直しました'); swap('visit/' + vid); } else if (first) swap('after/' + vid); else { toast('保存しました。後味は食後に入れてください'); swap(''); }
+    if (!full && !old) await askNote();
+    note(!full);
   },
   editVisit(v) {
     const x = db.visits.get(v);
@@ -322,7 +370,7 @@ const DO = {
     if (!await dialog(`<h2>${C.day(x.date)}の記録を消しますか</h2><p>${esc(l.map(dishN).join('、'))}の点とひとことが消えます。元には戻せません。</p>`, '消す', DANGER)) return;
     const ops = [['visits', 'del', v], ...l.map(e => ['eats', 'del', e.id])], sid = x.shopId;
     for (const e of l) if (C.history(db, e.dishId).length === 1) ops.push(['dishes', 'del', e.dishId]);
-    await Store.write(ops); await sweep(); toast('消しました'); swap('shop/' + sid);
+    await Store.write(ops); await sweep(); toast('消しました'); swap('shop/' + sid); note();
   },
   nud(v) { const [id, n] = v.split('|'); setF(id, (getF(id) ?? 5) + +n); },
   tag(v) { const [k, ...t] = v.split('|'), l = k === 'all' ? F.tags : F.eats[k].tags, x = t.join('|'), i = l.indexOf(x); i < 0 ? l.push(x) : l.splice(i, 1); render(); },
@@ -340,9 +388,9 @@ const DO = {
     for (const x of F.eats) { const e = db.eats.get(x.id); ops.push(['eats', 'put', { ...e, s: mixS(x), v: x.v, own: x.own, tags: x.own ? x.tags : F.tags, say: x.own ? x.say.trim() : say, mod: now }]); }
     try { await Store.write(ops); } catch { b.disabled = false; return toast('保存できませんでした。空き容量を確かめてください'); }
     const e = C.eatsOf(db, v.id)[0], d = db.dishes.get(e.dishId), n = C.menuRank(db, d.genre).findIndex(r => r.dish.id === d.id) + 1;
-    toast(n ? `${d.name} ${pt(e.s)}点、${d.genre}${n}位` : '保存しました'); swap('visit/' + v.id);
+    toast(n ? `${d.name} ${pt(e.s)}点、${d.genre}${n}位` : '保存しました'); swap('visit/' + v.id); note();
   },
-  async skip() { const v = db.visits.get(F.id); await Store.write([['visits', 'put', { ...v, after: 'skip', mod: Date.now() }]]); toast('後味なしで残しました'); swap(''); },
+  async skip() { const v = db.visits.get(F.id); await Store.write([['visits', 'put', { ...v, after: 'skip', mod: Date.now() }]]); toast('後味なしで残しました'); swap(''); note(); },
   async verdict(v) { const [id, n] = v.split('|'), e = db.eats.get(id); await Store.write([['eats', 'put', { ...e, v: e.v === +n ? null : +n, mod: Date.now() }]]); render(); },
   async editShop(id) {
     const s = db.shops.get(id), n = C.visitsOf(db, id).length, has = s.lat != null;
@@ -354,7 +402,7 @@ const DO = {
     await Store.write([['shops', 'put', o]]); render();
   },
   async editDish(id) {
-    const d = db.dishes.get(id), f = await dialog(`<h2>品を直す</h2><label class="fld">名前<input type="text" name="name" value="${esc(d.name)}" maxlength="60" required></label><label class="fld">ジャンル<input type="text" name="genre" list="gl" value="${esc(d.genre)}" maxlength="20" required></label><datalist id="gl">${[...new Set([...genres(), ...GENRES])].map(g => `<option value="${esc(g)}">`).join('')}</datalist>`, '保存する');
+    const d = db.dishes.get(id), f = await dialog(`<h2>品を直す</h2><label class="fld">名前<input type="text" name="name" value="${esc(d.name)}" maxlength="60" required></label><label class="fld">ジャンル<input type="text" name="genre" list="gl" value="${esc(d.genre)}" maxlength="20" required></label><datalist id="gl">${[...new Set([...genres(), ...DGENRES])].map(g => `<option value="${esc(g)}">`).join('')}</datalist>`, '保存する');
     if (!f) return; await Store.write([['dishes', 'put', { ...d, name: f.get('name').trim() || d.name, genre: f.get('genre').trim() || d.genre, mod: Date.now() }]]); render();
   },
   async dump(_, b) {
@@ -376,8 +424,8 @@ async function shrink(file) {
 const getF = id => id[0] === 'r' ? R.eats[R.cur].s[+id[1]] : F.s;
 function setF(id, v) {
   v = C.clamp(v); const el = $(`[data-f="${id}"]`), tr = el.querySelector('.tr');
-  if (id[0] === 'r') { R.eats[R.cur].s[+id[1]] = v; saveR(); $('#sum').innerHTML = sumR(); } else { F.s = v; $('#aw').textContent = C.word(v); F.eats.forEach((x, i) => $('#m' + i).innerHTML = mixT(x)); }
-  el.classList.remove('no'); el.querySelector('.num').textContent = C.fmt(v); tr.firstElementChild.style.height = v * 10 + '%'; tr.setAttribute('aria-valuenow', v); tr.setAttribute('aria-valuetext', C.fmt(v) + ' ' + C.word(v));
+  if (id[0] === 'r') { R.eats[R.cur].s[+id[1]] = v; saveR(); $('#sum').innerHTML = sumR(); $('#nb').innerHTML = besideR(); } else { F.s = v; $('#aw').textContent = C.word(v); F.eats.forEach((x, i) => $('#m' + i).innerHTML = mixT(x)); }
+  el.classList.remove('no'); el.querySelector('.num').textContent = C.fmt(v); tr.querySelector('i').style.height = v * 10 + '%'; tr.setAttribute('aria-valuenow', v); tr.setAttribute('aria-valuetext', C.fmt(v) + ' ' + C.word(v));
 }
 let drag = null;
 const move = e => { const v = C.clamp((drag.b - e.clientY) / drag.h * 10); if (v !== getF(drag.id)) { setF(drag.id, v); navigator.vibrate?.(4); } };
@@ -395,7 +443,9 @@ app.addEventListener('input', e => {
   const t = e.target;
   if (t.id === 'q') { q = t.value; $('#list').innerHTML = shopList(); }
   else if (t.id === 'rq') { R.q = t.value; if (!t.value.trim()) R.map = null; saveR(); $('#newS').innerHTML = newShop(); $('#rl').innerHTML = chooseList(); }
-  else if (t.id === 'ngt') { R.ngt = t.value; saveR(); }
+  else if (t.id === 'ngt' || t.id === 'dgt') {      // 打ったら、選んであった札は外す
+    R[t.id] = t.value; if (t.value.trim()) { R[t.id.slice(0, 2)] = null; t.previousElementSibling.querySelectorAll('.on').forEach(b => { b.classList.remove('on'); b.setAttribute('aria-pressed', false); }); } saveR();
+  }
   else if (t.id === 'dn') { R.dn = t.value; saveR(); }
   else if (t.id === 'price') { const n = parseInt(t.value.normalize('NFKC').replace(/\D/g, ''), 10); R.eats[R.cur].price = n > 0 ? n : null; saveR(); }
   else if (t.id === 'asay') F.say = t.value;
@@ -403,11 +453,12 @@ app.addEventListener('input', e => {
 });
 app.addEventListener('change', async e => {
   const t = e.target;
-  if (t.id === 'nh') { R.nh = t.checked; saveR(); }
+  if (t.id === 'nh') { R.here = t.checked; pref({ here: t.checked }); jobR = null; if (!t.checked) R.pos = null; saveR(); render(); }
   else if (t.id === 'rall') { K.all = t.checked; render(); }
+  else if (t.id === 'note') { if (t.checked) await allowNote(); else pref({ note: false }); render(); note(true); }
   else if (t.id === 'geo') { pref({ geo: t.checked, ...(t.checked ? {} : { sort: 'new' }) }); if (t.checked) locate(true); else pos = null; }
   else if (t.id === 'file' && t.files[0]) { const x = R.eats[R.cur]; try { const id = uid(); await Store.write([['photos', 'put', { id, blob: await shrink(t.files[0]) }]]); x.photoId = id; saveR(); render(); } catch { toast('その写真は使えませんでした'); } }
-  else if (t.id === 'load' && t.files[0]) { try { const n = await Store.restore(await t.files[0].text()); toast(`${n}回分の記録を読み込みました`); } catch (x) { toast(x.message || '読み込めませんでした'); } render(); }
+  else if (t.id === 'load' && t.files[0]) { try { const n = await Store.restore(await t.files[0].text()); toast(`${n}回分の記録を読み込みました`); note(); } catch (x) { toast(x.message || '読み込めませんでした'); } render(); }
 });
 addEventListener('hashchange', render);
 
@@ -435,7 +486,7 @@ async function seed() {
   catch { app.innerHTML = '<p class="empty">このブラウザでは記録を保存できません。プライベートブラウズをやめて開き直してください。</p>'; return; }
   if (R && ((R.shopId && !db.shops.has(R.shopId)) || (R.visitId && !db.visits.has(R.visitId)) || !Array.isArray(R.eats))) { R = null; saveR(); }
   await received().catch(() => {});
-  render(); if (P.geo) locate(false); sweep().catch(() => {});
+  render(); if (P.geo) locate(false); note(); sweep().catch(() => {});
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
 }

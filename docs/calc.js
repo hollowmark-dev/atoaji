@@ -58,8 +58,11 @@ const Calc = (() => {
     return [...m.values()].map(l => ({ shop: l[0].shop, top: l[0], s: l[0].s, pt: l[0].pt,
       avg: l.reduce((t, r) => t + r.pt, 0) / l.length, dishes: l.length, visits: visitsOf(db, l[0].shop.id).length })).sort(byPoint);
   }
-  // 次に頼むなら: その店の「また頼む」で一番点の高い品
-  const nextOrder = (db, shopId) => menuRank(db, null, true).find(r => r.shop.id === shopId && r.eat.v === 0);
+  // 次に頼むなら: その店の「また頼む」で一番点の高い品。なければ、まだ判断を付けていない品から選ぶ
+  function nextOrder(db, shopId) {
+    const l = menuRank(db, null, true).filter(r => r.shop.id === shopId);
+    return l.find(r => r.eat.v === 0) || l.find(r => r.eat.v == null);
+  }
 
   // 採点中の速報。同じ品の前の点は、今回の点に置き換わるので数えない
   function forecast(db, s, genre, dishId) {
@@ -68,6 +71,13 @@ const Calc = (() => {
     const pt = part(s), of = list.length + 1;
     if (full(s)) return { pt, max: 100, hi: place(pt), lo: place(pt), of };
     return { pt, max: 70, hi: place(pt + 30), lo: place(pt), of };
+  }
+
+  // 物差し: 点がすぐ上とすぐ下の品。後味がまだのときは、どの品も後味を除いた点で比べる
+  function beside(db, s, genre, dishId) {
+    const v = full(s) ? part : x => part(x) - (x[AFTER] ?? 0) * W[AFTER], pt = v(s);
+    const l = menuRank(db, genre).filter(r => r.dish.id !== dishId).map(r => ({ name: r.dish.name, shop: r.shop.name, pt: v(r.s) })).sort((a, b) => b.pt - a.pt);
+    return { up: l.filter(r => r.pt >= pt).pop() || null, down: l.find(r => r.pt < pt) || null };
   }
 
   // 2点の距離（m）
@@ -106,6 +116,6 @@ const Calc = (() => {
     return { name: name.slice(0, 60), map, raw: [...new Set(lines)].join(' ').slice(0, 200) };
   }
 
-  return { mapUrl, parseShare, W, K, V, AFTER, clamp, part, full, fmt, word, history, settled, visitsOf, eatsOf, menuRank, shopRank, nextOrder, forecast, meters, dist, ymd, day, norm };
+  return { mapUrl, parseShare, W, K, V, AFTER, clamp, part, full, fmt, word, history, settled, visitsOf, eatsOf, menuRank, shopRank, nextOrder, forecast, beside, meters, dist, ymd, day, norm };
 })();
 if (typeof module !== 'undefined') module.exports = Calc;

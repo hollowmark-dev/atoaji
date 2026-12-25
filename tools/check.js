@@ -1,5 +1,7 @@
 // 計算の点検: node tools/check.js
 const assert = require('assert'), C = require('../docs/calc.js');
+const stamp = require('./stamp.js');
+assert.equal(stamp.now(), stamp.want(), 'docs/ が変わっています。node tools/stamp.js を実行してください');
 const map = l => new Map(l.map(x => [x.id, x]));
 
 // 1. 全部の点の組み合わせで、合計が 0〜100 の .0 か .5 になる
@@ -47,6 +49,15 @@ assert.equal(C.ymd(new Date(2026, 0, 1, 0, 5)), '2026-01-01');
 assert.equal(C.norm('らーめん ミツカド'), C.norm('ラーメンみつかど'));
 const m = C.meters({ lat: 35.681, lng: 139.767 }, { lat: 35.690, lng: 139.767 }); assert(Math.abs(m - 1001) < 5, m);
 assert.equal(C.dist(42), '40m'); assert.equal(C.dist(1234), '1.2km');
+
+// 判断なしは「また頼む」の次。「別のにする」「もう頼まない」はすすめない
+const nx = (...vs) => { const d = { ...db, eats: map([eat('x1', 'v1', 'a1', [9, 9, 9, 9, 9], vs[0]), eat('x2', 'v1', 'a2', [5, 5, 5, 5, 5], vs[1])]) }; return C.nextOrder(d, 'A')?.dish.id; };
+assert.deepEqual([nx(null, 0), nx(null, null), nx(1, null), nx(2, 1)], ['a2', 'a1', 'a2', undefined]);
+// 物差し: b1 は 80点（後味を除くと53）、a1 は 80点（同56）
+const bs = (s, d) => { const r = C.beside(db, s, 'ラーメン', d); return [r.up?.name && r.up.pt, r.down?.pt, r.up?.pt]; };
+assert.deepEqual(bs([8, null, 7, 7, 7]).slice(1), [undefined, 53]); assert.deepEqual(bs([8, null, 8, 7, 7]).slice(1), [53, 56]);
+assert.deepEqual(bs([9, null, 9, 9, 9]).slice(1), [56, undefined]); assert.deepEqual(bs([9, null, 9, 9, 9], 'a1').slice(1), [53, undefined]);
+assert.deepEqual(bs([9, 9, 9, 9, 9]).slice(1), [80, undefined]); assert.deepEqual(bs([5, 5, 5, 5, 5]).slice(1), [undefined, 80]);
 
 // 5. Googleマップの共有
 const L = 'https://maps.app.goo.gl/AbC123xyz', S = (...a) => { const r = C.parseShare(...a); return [r.name, r.map]; };
