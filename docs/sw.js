@@ -1,6 +1,6 @@
 // 保存した版をすぐ出す（電波が悪い店でも待たせない）。新しい版は裏で丸ごと入れ、次に開いたときから使う。
 // docs/ の中身を変えたら node tools/stamp.js で下の番号を更新する（忘れると新しい版が届かない。check.js が見つける）
-const C='atoaji-v3-abe9db34',FONT='atoaji-font',F=['./','index.html','style.css','calc.js','store.js','app.js','manifest.webmanifest','icon.svg','icon-192.png','icon-512.png'];
+const C='atoaji-v3-e29b4d10',FONT='atoaji-font',F=['./','index.html','style.css','calc.js','store.js','app.js','manifest.webmanifest','icon.svg','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(F.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('atoaji-v')&&x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{const q=e.request,u=new URL(q.url);if(q.method!=='GET')return;

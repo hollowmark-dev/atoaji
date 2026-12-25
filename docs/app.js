@@ -43,6 +43,15 @@ const since = v => { if (v.date !== C.ymd()) return C.day(v.date); const m = Mat
 // 前回食べた品をひとことで
 const lastSay = v => { const l = C.eatsOf(db, v.id); return v.say || l.find(e => e.say)?.say || ''; };
 
+/* ---------- インストール ---------- */
+// Chrome が「入れられる」と知らせてきたときだけボタンを出す
+let inst = null;
+const isApp = () => matchMedia('(display-mode: standalone)').matches;
+const redraw = () => { if (/^#?\/?$|^#\/set$/.test(location.hash) && !$('#dlg').open && !document.activeElement?.matches('input')) render(); };
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); inst = e; redraw(); });
+addEventListener('appinstalled', () => { inst = null; toast('入りました。アプリの一覧から開けます'); redraw(); });
+const instBtn = () => inst && !isApp() ? '<button class="sub" data-do="install">アプリをインストールする</button>' : '';
+
 /* ---------- 店の一覧（最初の画面） ---------- */
 function shopRow(s) {
   const v = C.visitsOf(db, s.id)[0], e = v && C.eatsOf(db, v.id)[0], d = shopD(s);
@@ -67,7 +76,7 @@ function here() {
 function home() {
   const yet = [...db.visits.values()].filter(v => v.after === 'yet').sort((a, b) => b.at - a.at);
   const old = db.visits.size >= 5 && (!P.backup || Date.now() - P.backup > 30 * 864e5);
-  if (!db.shops.size) return hd('あとあじ帳') + `<div class="empty"><p style="font-size:19px;font-weight:700">まだ記録がありません</p><p style="margin:10px 0 22px">食べたら「記録する」を押してください。店の名前と品の名前を入れて、つまみを5本動かすだけです。</p><a class="big" href="#/rec/shop">最初の1品を記録する</a><p style="margin-top:22px"><a href="#/set">前に取った控えを読み込む</a></p></div>`;
+  if (!db.shops.size) return hd('あとあじ帳') + `<div class="empty"><p style="font-size:19px;font-weight:700">まだ記録がありません</p><p style="margin:10px 0 22px">食べたら「記録する」を押してください。店の名前と品の名前を入れて、つまみを5本動かすだけです。</p><a class="big" href="#/rec/shop">最初の1品を記録する</a><div style="margin-top:8px">${instBtn()}</div><p style="margin-top:22px"><a href="#/set">前に取った控えを読み込む</a></p></div>`;
   return hd('あとあじ帳', DEMO ? '見本の記録' : C.day(C.ymd()))
     + (inc ? `<div class="wait"><span><b>マップから届いた店</b><small>${esc(inc.name || inc.raw)}</small></span><button class="txt" data-do="noShare">消す</button><button class="txt" data-do="useShare">記録する</button></div>` : '')
     + yet.map(v => `<a class="wait" href="#/after/${esc(v.id)}"><span><b>後味がまだ</b><small>${esc(db.shops.get(v.shopId)?.name)}　${esc(C.eatsOf(db, v.id).map(dishN).join('、'))}（${since(v)}）</small></span><b>入れる</b></a>`).join('')
@@ -220,10 +229,10 @@ function rank() {
 
 /* ---------- 設定 ---------- */
 function set() {
-  return hd('設定') + `<h2>控え</h2><div class="pad"><p>記録は<b>このスマホの中だけ</b>にあります。機種変更や故障に備えて、控えのファイルをときどき書き出してください。</p><p style="margin:8px 0 12px">最後に書き出した日: <b>${P.backup ? C.day(C.ymd(new Date(P.backup))) : 'まだ'}</b></p><button class="big" data-do="dump">控えを書き出す</button><label class="sub" style="margin-top:8px;cursor:pointer">控えを読み込む<input type="file" id="load" accept=".json,application/json" class="vh"></label></div>
+  return hd('設定') + (isApp() ? '' : `<h2>インストール</h2><div class="pad">${instBtn() || '<p>Chromeの右上の「︙」→「ホーム画面に追加」→「インストール」で入ります。もう入っているときは、アプリの一覧から開いてください。</p>'}<p style="margin-top:8px"><small>アプリの一覧に入ります。ホーム画面にもアイコンが出たら、そこから外しても、アプリと記録は残ります（「アンインストール」は選ばないでください）。</small></p></div>`) + `<h2>控え</h2><div class="pad"><p>記録は<b>このスマホの中だけ</b>にあります。機種変更や故障に備えて、控えのファイルをときどき書き出してください。</p><p style="margin:8px 0 12px">最後に書き出した日: <b>${P.backup ? C.day(C.ymd(new Date(P.backup))) : 'まだ'}</b></p><button class="big" data-do="dump">控えを書き出す</button><label class="sub" style="margin-top:8px;cursor:pointer">控えを読み込む<input type="file" id="load" accept=".json,application/json" class="vh"></label></div>
   <h2>後味の通知</h2><div class="pad">${canNote ? `<label class="chk" style="margin:0"><input type="checkbox" id="note" ${P.note && Notification.permission === 'granted' ? 'checked' : ''}>後味を入れるまで通知欄に残す</label><p><small>音は鳴りません。通知を払って消しても、後味待ちの札は「店」の画面に残ります。</small></p>` : '<p>このブラウザでは通知を出せません。</p>'}</div>
   <h2>場所</h2><div class="pad"><label class="chk" style="margin:0"><input type="checkbox" id="geo" ${P.geo ? 'checked' : ''}>近くの店を一番上に出す</label><p><small>距離はスマホの中で計算し、場所をどこにも送りません。店の場所は、採点の画面で「いま店にいる」に印を付けると覚えます。</small></p></div>
-  <h2>Googleマップ</h2><div class="pad"><p>マップで店を開き、「共有」から「あとあじ帳」を選ぶと、店の名前が入ります。記録のある店なら、前回の記録が開きます。</p><p><small>Androidで、ホーム画面に追加したときに使えます。点やひとことはGoogleに送りません。</small></p></div>
+  <h2>Googleマップ</h2><div class="pad"><p>マップで店を開き、「共有」から「あとあじ帳」を選ぶと、店の名前が入ります。記録のある店なら、前回の記録が開きます。</p><p><small>Androidで、アプリをインストールしたときに使えます。点やひとことはGoogleに送りません。</small></p></div>
   <h2>採点の決まり</h2><div class="pad"><p>${C.K.map((k, i) => `${k}${C.W[i] * 10}点`).join('、')}で、合わせて100点です。</p><p style="margin-top:6px">3＝不満、5＝ふつう、7＝また食べたい、9＝忘れられない。全部「ふつう」なら50点です。50点は悪い点ではありません。</p><p style="margin-top:6px">同じ品を何度も食べたら、一番新しい点を順位に使います。店の順位は、一番点の高い品で決まります。</p></div>
   ${P.tags.length ? `<h2>足した言葉</h2><div class="pad chips">${P.tags.map(t => `<button data-do="delTag" data-v="${esc(t)}" aria-label="${esc(t)}を消す">${esc(t)}　消す</button>`).join('')}</div>` : ''}
   <p class="pad"><small>${db.shops.size}店・${db.dishes.size}品・${db.visits.size}回の記録</small></p>`;
@@ -303,6 +312,7 @@ async function received() {
 
 /* ---------- 操作 ---------- */
 const DO = {
+  async install() { const e = inst; if (!e) return; inst = null; await e.prompt(); await e.userChoice; redraw(); },
   sort(v) { pref({ sort: v, ...(v === 'near' ? { geo: true } : {}) }); if (v === 'near' && !pos) locate(true); render(); },
   rg(v) { K.g = v; render(); }, rm(v) { K.m = +v; render(); },
   recAt(v) { if (R?.eats?.length) return go('rec/shop'); newR({ shopId: v }); go('rec/dish'); },
